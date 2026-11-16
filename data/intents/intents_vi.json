@@ -138,6 +138,19 @@
       ]
     },
     {
+      "tag": "bai_tuong_tu",
+      "action": "recommend",
+      "patterns": [
+        "còn bài nào tương tự không", "bài liên quan", "có bài nào giống bài đó không",
+        "gợi ý bài tương tự", "cho mình xem bài cùng chủ đề", "còn tin nào giống vậy nữa không",
+        "đọc thêm bài liên quan", "bài khác cùng chủ đề", "tìm bài tương tự bài này",
+        "có tin nào na ná vậy không", "gợi ý thêm vài bài nữa", "bai tuong tu"
+      ],
+      "responses": [
+        "Các bài tương tự:"
+      ]
+    },
+    {
       "tag": "dong_y",
       "action": "reply",
       "patterns": [

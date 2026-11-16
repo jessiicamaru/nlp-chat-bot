@@ -10,7 +10,8 @@ chính tập đó. Con số đo được vì thế là mức "khớp" với đú
 Cách làm mới:
 
   PHA 1 — DÒ TRÊN DEV (data/eval/dev.json)
-    1. Intent: quét lưới (w_nb x ngưỡng)
+    1. Intent: quét lưới (bộ phân loại x loại đặc trưng x w_nb x ngưỡng) — Lab 06
+       so NB / Logistic Regression, Lab 09 thêm n-gram ký tự
     2. Cách xếp hạng: TF-IDF hay BM25, và (k1, b) của BM25 — so bằng MRR trên
        dev với độ mới TẮT, để đo đúng chất lượng xếp hạng.
     3. Độ mới: quét lưới (mốc tham chiếu x nửa chu kỳ x alpha) với HAI RÀNG
@@ -56,6 +57,9 @@ from config import (
     FRESHNESS_HALFLIFE_DAYS,
     FRESHNESS_REFERENCE,
     FUZZY_THRESHOLD,
+    INTENT_C,
+    INTENT_FEATURES,
+    INTENT_MODEL,
     INTENT_THRESHOLD,
     INTENT_W_NB,
     RANKING_METHOD,
@@ -72,6 +76,13 @@ EVAL_DIR = DATA_DIR / "eval"
 TUNED_PATH = EVAL_DIR / "tuned_params.json"
 
 INTENT_W_GRID = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
+# (bộ phân loại, đặc trưng, C). C chỉ có nghĩa với logreg.
+INTENT_MODEL_GRID = [
+    ("nb", "word", None), ("nb", "char", None), ("nb", "word+char", None),
+    ("logreg", "word", 1.0), ("logreg", "word", 10.0),
+    ("logreg", "char", 1.0), ("logreg", "char", 10.0),
+    ("logreg", "word+char", 1.0), ("logreg", "word+char", 10.0),
+]
 INTENT_TH_GRID = [0.15, 0.20, 0.25, 0.30, 0.35, 0.40, 0.45, 0.50]
 FRESHNESS_REFERENCES = ["corpus", "candidates"]
 HALFLIFE_GRID = [1.0, 2.0, 3.0, 5.0, 7.0, 14.0, 30.0]
@@ -172,32 +183,48 @@ def intent_metrics(clf, fixed, routed, threshold):
     return n_ok, len(fixed), n_safe, len(routed)
 
 
-def tune_intent(dev: dict) -> tuple[float, float]:
-    hr("PHA 1.1 — DÒ INTENT TRÊN DEV (w_nb x ngưỡng)")
+def make_intent_clf(model: str, features: str, C: float | None, w: float) -> IntentClassifier:
+    kw = {"model": model, "features": features, "w_nb": w}
+    if C is not None:
+        kw["C"] = C
+    return IntentClassifier(**kw).train_from_file()
+
+
+def tune_intent(dev: dict) -> dict:
+    hr("PHA 1.1 — DÒ INTENT TRÊN DEV (bộ phân loại x đặc trưng x w_nb x ngưỡng)")
     print("accuracy = câu intent cố định được nhận đúng nhãn và vượt ngưỡng")
-    print("safety   = câu cần truy hồi / ngoài phạm vi KHÔNG bị trả lời bằng câu soạn sẵn\n")
-    print(f"{'w_nb':>6} {'ngưỡng':>7} {'accuracy':>9} {'safety':>8} {'TB':>7}")
-    print("-" * 42)
+    print("safety   = câu cần truy hồi / ngoài phạm vi KHÔNG bị trả lời bằng câu soạn sẵn")
+    print("Mỗi dòng: cấu hình tốt nhất (theo TB) của một cặp bộ phân loại x đặc trưng.\n")
+    print(f"{'bộ phân loại':<14} {'đặc trưng':<10} {'C':>5} {'w':>5} {'ngưỡng':>7} "
+          f"{'accuracy':>9} {'safety':>8} {'TB':>7}")
+    print("-" * 72)
 
     best = None
-    for w in INTENT_W_GRID:
-        clf = IntentClassifier(w_nb=w).train_from_file()
-        fixed, routed = intent_scores(clf, dev)
+    for model, features, C in INTENT_MODEL_GRID:
         row_best = None
-        for th in INTENT_TH_GRID:
-            ok, n, safe, m = intent_metrics(clf, fixed, routed, th)
-            score = (ok / n + safe / m) / 2
-            cand = (score, -abs(th - 0.3), w, th, ok / n, safe / m)
-            if row_best is None or cand > row_best:
-                row_best = cand
-            if best is None or cand > best:
-                best = cand
-        _, _, w_, th_, acc, saf = row_best
-        print(f"{w_:>6.1f} {th_:>7.2f} {acc:>8.1%} {saf:>8.1%} {(acc + saf) / 2:>7.1%}")
+        for w in INTENT_W_GRID:
+            clf = make_intent_clf(model, features, C, w)
+            fixed, routed = intent_scores(clf, dev)
+            for th in INTENT_TH_GRID:
+                ok, n, safe, m = intent_metrics(clf, fixed, routed, th)
+                score = (ok / n + safe / m) / 2
+                # Hòa điểm: ưu tiên ngưỡng gần 0.3, rồi mô hình ĐƠN GIẢN hơn (thứ tự
+                # trong lưới: NB trước logreg, từ trước ký tự).
+                cand = (round(score, 6), -abs(th - 0.3), -INTENT_MODEL_GRID.index((model, features, C)),
+                        model, features, C, w, th, ok / n, safe / m)
+                if row_best is None or cand > row_best:
+                    row_best = cand
+        if best is None or row_best > best:
+            best = row_best
+        *_, m_, f_, c_, w_, th_, acc, saf = row_best
+        print(f"{m_:<14} {f_:<10} {(c_ if c_ is not None else '-'):>5} {w_:>5.1f} {th_:>7.2f} "
+              f"{acc:>8.1%} {saf:>8.1%} {(acc + saf) / 2:>7.1%}")
 
-    _, _, w, th, acc, saf = best
-    print(f"\n-> chốt w_nb={w}, INTENT_THRESHOLD={th}  (dev: accuracy {acc:.1%}, safety {saf:.1%})")
-    return w, th
+    *_, model, features, C, w, th, acc, saf = best
+    print(f"\n-> chốt INTENT_MODEL={model!r}, INTENT_FEATURES={features!r}, INTENT_C={C}, "
+          f"w_nb={w}, INTENT_THRESHOLD={th}  (dev: accuracy {acc:.1%}, safety {saf:.1%})")
+    return {"intent_model": model, "intent_features": features, "intent_c": C,
+            "intent_w_nb": w, "intent_threshold": th}
 
 
 # ---------------------------------------------------------------------------
@@ -516,45 +543,124 @@ def tune_fuzzy_threshold(dev: dict, dev_typo: dict, retriever: NewsRetriever) ->
 # ---------------------------------------------------------------------------
 # PHA 2 — báo cáo trên TEST
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Báo cáo intent trên TEST — Lab 06 (baseline, F1) + Lab 07 (confusion, trước/sau)
+# ---------------------------------------------------------------------------
+# Cấu hình intent lúc nộp bài / trước nhánh cai-tien-tu-labs — mốc "TRƯỚC" của Lab 07.
+INTENT_BEFORE = {"model": "nb", "features": "word", "C": None, "w": 1.0, "th": 0.25}
+
+
+def intent_predictions(clf, cases, th):
+    out = []
+    for x in cases:
+        tag, c = clf.predict(prepared(x["text"]))
+        out.append((tag if c >= th else "__reject__", c))
+    return out
+
+
+def macro_f1(golds, preds):
+    per = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0})
+    for g, p in zip(golds, preds):
+        if p == g:
+            per[g]["tp"] += 1
+        else:
+            per[g]["fn"] += 1
+            if p != "__reject__":
+                per[p]["fp"] += 1
+    f1s = []
+    for v in per.values():
+        if v["tp"] + v["fn"] == 0:
+            continue
+        p = v["tp"] / (v["tp"] + v["fp"]) if v["tp"] + v["fp"] else 0.0
+        r = v["tp"] / (v["tp"] + v["fn"])
+        f1s.append(2 * p * r / (p + r) if p + r else 0.0)
+    return float(np.mean(f1s)) if f1s else 0.0
+
+
+def print_confusion(golds, preds):
+    """Ma trận nhầm lẫn rút gọn: chỉ in các ô NGOÀI đường chéo (Lab 07: đọc ô
+    nào "thực sự là X nhưng đoán là Y"). Ma trận 15 x 16 in đủ thì không đọc nổi."""
+    off = Counter((g, p) for g, p in zip(golds, preds) if g != p)
+    if not off:
+        print("  Ma trận nhầm lẫn: không có ô nào ngoài đường chéo.")
+        return
+    print("  Ma trận nhầm lẫn — các ô ngoài đường chéo (thực tế -> dự đoán : số câu):")
+    for (g, p), k in off.most_common():
+        print(f"     {g:<22} -> {p:<22}: {k}")
+
+
+def report_intent_test(test: dict, clf: IntentClassifier, th: float) -> dict:
+    fixed_cases = [x for x in test["intent"] if not x["expected"].startswith("__")]
+    golds = [x["expected"] for x in fixed_cases]
+    preds = intent_predictions(clf, fixed_cases, th)
+    labels = [p for p, _ in preds]
+    n_ok = sum(p == g for p, g in zip(labels, golds))
+    _, routed = intent_scores(clf, test)
+    n_safe = sum(1 for tag, c in routed if c < th or clf.get_action(tag) == "retrieve")
+
+    print(f"\n[Intent]  cấu hình: {clf.model_name} / {clf.features}"
+          + (f" / C={clf.C}" if clf.model_name == "logreg" else "") + f" / w={clf.w_nb} / ngưỡng {th}")
+    print(f"  Accuracy      : {fmt_rate(n_ok, len(fixed_cases))}")
+    print(f"  Macro-F1      : {macro_f1(golds, labels):.3f}")
+    print(f"  Safety        : {fmt_rate(n_safe, len(routed))}   (câu phải đi truy hồi không bị trả lời soạn sẵn)")
+
+    # Lab 06: baseline "đoán lớp phổ biến nhất" của tập TRAIN — mốc tối thiểu.
+    texts, train_labels = IntentClassifier().load_intents()
+    majority = Counter(train_labels).most_common(1)[0][0]
+    n_dummy = sum(g == majority for g in golds)
+    print(f"  Baseline Dummy (luôn đoán {majority!r}, lớp đông nhất tập train): "
+          f"accuracy {fmt_rate(n_dummy, len(fixed_cases))}")
+    print_confusion(golds, labels)
+
+    errors = [(x["text"], g, p, c) for x, g, (p, c) in zip(fixed_cases, golds, preds) if p != g]
+    if errors:
+        print(f"  Câu sai ({len(errors)}):")
+        for t_, g, p, c in errors:
+            print(f"     {t_!r:36} gold={g:<20} pred={p:<20} conf={c:.2f}")
+
+    # Lab 07: TRƯỚC / SAU theo từng câu — sửa được câu nào, làm hỏng câu nào.
+    b = INTENT_BEFORE
+    before_clf = make_intent_clf(b["model"], b["features"], b["C"], b["w"])
+    before = [p for p, _ in intent_predictions(before_clf, fixed_cases, b["th"])]
+    fixed = [(x["text"], g) for x, g, p0, p1 in zip(fixed_cases, golds, before, labels) if p0 != g and p1 == g]
+    broken = [(x["text"], g, p1) for x, g, p0, p1 in zip(fixed_cases, golds, before, labels) if p0 == g and p1 != g]
+    still = [(x["text"], g, p1) for x, g, p0, p1 in zip(fixed_cases, golds, before, labels) if p0 != g and p1 != g]
+    n_before = sum(p == g for p, g in zip(before, golds))
+    _, routed_b = intent_scores(before_clf, test)
+    safe_b = sum(1 for tag, c in routed_b if c < b["th"] or before_clf.get_action(tag) == "retrieve")
+    print(f"\n  TRƯỚC (nb / word / w=1.0 / 0.25) -> SAU: accuracy {n_before} -> {n_ok} / {len(golds)}, "
+          f"safety {safe_b} -> {n_safe} / {len(routed)}, "
+          f"kiểm định dấu p = {sign_test_p(len(fixed), len(broken)):.3f}")
+    print(f"     fixed (trước sai -> sau đúng) : {len(fixed)}")
+    for t_, g in fixed:
+        print(f"        + {t_!r} ({g})")
+    print(f"     new_errors (trước đúng -> sau sai): {len(broken)}")
+    for t_, g, p in broken:
+        print(f"        - {t_!r} ({g} -> {p})")
+    print(f"     still_wrong (cả hai đều sai) : {len(still)}")
+    for t_, g, p in still:
+        print(f"        = {t_!r} ({g} -> {p})")
+
+    return {
+        "intent_accuracy": (n_ok, len(fixed_cases)),
+        "intent_macro_f1": macro_f1(golds, labels),
+        "intent_safety": (n_safe, len(routed)),
+        "intent_dummy_accuracy": (n_dummy, len(fixed_cases)),
+        "intent_before_after": {"before": n_before, "after": n_ok, "fixed": len(fixed),
+                                "new_errors": len(broken), "still_wrong": len(still),
+                                "safety_before": safe_b, "safety_after": n_safe},
+    }
+
+
 def report_test(test: dict, test_typo: dict, params: dict, retriever: NewsRetriever) -> dict:
     hr("PHA 2 — BÁO CÁO TRÊN TEST (tham số đã chốt trên dev, KHÔNG chỉnh thêm)")
     print(json.dumps(params, ensure_ascii=False))
     results: dict = {}
 
     # ---- Intent
-    clf = IntentClassifier(w_nb=params["intent_w_nb"]).train_from_file()
-    th = params["intent_threshold"]
-    fixed_cases = [x for x in test["intent"] if not x["expected"].startswith("__")]
-    per_class = defaultdict(lambda: {"tp": 0, "fp": 0, "fn": 0})
-    errors = []
-    for x in fixed_cases:
-        tag, c = clf.predict(prepared(x["text"]))
-        pred = tag if c >= th else "__reject__"
-        if pred == x["expected"]:
-            per_class[x["expected"]]["tp"] += 1
-        else:
-            per_class[x["expected"]]["fn"] += 1
-            if pred != "__reject__":
-                per_class[pred]["fp"] += 1
-            errors.append((x["text"], x["expected"], pred, c))
-    n_ok = sum(v["tp"] for v in per_class.values())
-    f1s = []
-    for tag, v in per_class.items():
-        if v["tp"] + v["fn"] == 0:
-            continue
-        p = v["tp"] / (v["tp"] + v["fp"]) if v["tp"] + v["fp"] else 0.0
-        r = v["tp"] / (v["tp"] + v["fn"])
-        f1s.append(2 * p * r / (p + r) if p + r else 0.0)
-
-    print("\n[Intent]")
-    print(f"  Accuracy      : {fmt_rate(n_ok, len(fixed_cases))}")
-    print(f"  Macro-F1      : {np.mean(f1s):.3f}")
-    if errors:
-        print(f"  Câu sai ({len(errors)}):")
-        for t, g, p, c in errors:
-            print(f"     {t!r:36} gold={g:<20} pred={p:<20} conf={c:.2f}")
-    results["intent_accuracy"] = (n_ok, len(fixed_cases))
-    results["intent_macro_f1"] = float(np.mean(f1s))
+    clf = make_intent_clf(params["intent_model"], params["intent_features"],
+                          params["intent_c"], params["intent_w_nb"])
+    results.update(report_intent_test(test, clf, params["intent_threshold"]))
 
     # ---- Truy hồi (thành phần)
     ranks = ranks_for(retriever, test["retrieval"])
@@ -638,6 +744,9 @@ def report_end_to_end(test: dict, test_typo: dict, params: dict) -> dict:
         intent_threshold=params["intent_threshold"],
         retrieval_threshold=params["retrieval_threshold"],
         intent_w_nb=params["intent_w_nb"],
+        intent_model=params["intent_model"],
+        intent_features=params["intent_features"],
+        intent_c=params["intent_c"],
         freshness_alpha=params["freshness_alpha"],
         freshness_halflife=params["freshness_halflife"],
         ranking=params["ranking"],
@@ -710,7 +819,7 @@ def main() -> int:
     conflict_now, conflict_later = conflict_retrievers(df, case)
 
     # ---------------- PHA 1: DEV
-    w_nb, intent_th = tune_intent(dev)
+    intent_params = tune_intent(dev)
     ranking, bm25_k1, bm25_b = tune_ranking(dev, retriever)
     for r in (conflict_now, conflict_later):
         r.set_bm25(bm25_k1, bm25_b, ranking=ranking)
@@ -722,8 +831,7 @@ def main() -> int:
     retriever.fuzzy_threshold = fuzzy_th
 
     params = {
-        "intent_w_nb": w_nb,
-        "intent_threshold": intent_th,
+        **intent_params,
         "ranking": ranking,
         "bm25_k1": bm25_k1,
         "bm25_b": bm25_b,
@@ -737,6 +845,8 @@ def main() -> int:
 
     current = {
         "intent_w_nb": INTENT_W_NB, "intent_threshold": INTENT_THRESHOLD,
+        "intent_model": INTENT_MODEL, "intent_features": INTENT_FEATURES,
+        "intent_c": INTENT_C if INTENT_MODEL == "logreg" else None,
         "freshness_halflife": FRESHNESS_HALFLIFE_DAYS, "freshness_alpha": FRESHNESS_ALPHA,
         "retrieval_threshold": RETRIEVAL_THRESHOLD,
         "ranking": RANKING_METHOD, "bm25_k1": BM25_K1, "bm25_b": BM25_B,

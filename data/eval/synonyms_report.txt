@@ -1,0 +1,58 @@
+Corpus 532 bài; bảng đồng nghĩa 55 cặp; ngưỡng 0.13
+
+======================================================================
+PHA 1 — DEV (quyết định bật/tắt theo luật ở đầu file)
+======================================================================
+
+[dev_paraphrase]  (19 câu)
+  trả lời đúng  TẮT:  36.8%  (7/19, KTC95% 19%–59%)
+  trả lời đúng  BẬT:  36.8%  (7/19, KTC95% 19%–59%)
+  thắng/thua theo cặp: 0/0   kiểm định dấu p = 1.000
+  R@1  TẮT 11/19  BẬT 13/19    MRR TẮT 0.696  BẬT 0.764
+  trả lời SAI bài: TẮT 5  BẬT 6
+
+[dev — câu hỏi từ khóa]  (114 câu)
+  trả lời đúng  TẮT:  97.4%  (111/114, KTC95% 93%–99%)
+  trả lời đúng  BẬT:  97.4%  (111/114, KTC95% 93%–99%)
+  thắng/thua theo cặp: 0/0   kiểm định dấu p = 1.000
+  R@1  TẮT 108/114  BẬT 108/114    MRR TẮT 0.958  BẬT 0.958
+  trả lời SAI bài: TẮT 2  BẬT 2
+
+[dev — ngoài phạm vi]  (36 câu)
+  bị chặn       TẮT:  94.4%  (34/36, KTC95% 82%–98%)
+  bị chặn       BẬT:  94.4%  (34/36, KTC95% 82%–98%)
+  thắng/thua theo cặp: 0/0   kiểm định dấu p = 1.000
+
+-> QUYẾT ĐỊNH: TẮT bảng đồng nghĩa (paraphrase 7->7, từ khóa 111->111, chặn 34->34)
+
+======================================================================
+PHA 2 — TEST (chỉ báo cáo)
+======================================================================
+
+[test_paraphrase — đủ 28 câu]  (28 câu)
+  trả lời đúng  TẮT:  46.4%  (13/28, KTC95% 30%–64%)
+  trả lời đúng  BẬT:  42.9%  (12/28, KTC95% 27%–61%)
+  thắng/thua theo cặp: 0/1   kiểm định dấu p = 1.000
+  R@1  TẮT 15/28  BẬT 14/28    MRR TẮT 0.680  BẬT 0.662
+  trả lời SAI bài: TẮT 6  BẬT 7
+     - Trung Quốc phóng thành công hỏa tiễn dùng lại được   -> 'hành công hỏa tiễn dùng lại được tên lửa'
+
+[test_paraphrase — bỏ 6 câu đã thấy]  (22 câu)
+  trả lời đúng  TẮT:  50.0%  (11/22, KTC95% 31%–69%)
+  trả lời đúng  BẬT:  45.5%  (10/22, KTC95% 27%–65%)
+  thắng/thua theo cặp: 0/1   kiểm định dấu p = 1.000
+  R@1  TẮT 13/22  BẬT 12/22    MRR TẮT 0.698  BẬT 0.676
+  trả lời SAI bài: TẮT 4  BẬT 5
+     - Trung Quốc phóng thành công hỏa tiễn dùng lại được   -> 'hành công hỏa tiễn dùng lại được tên lửa'
+
+[test — câu hỏi từ khóa]  (122 câu)
+  trả lời đúng  TẮT:  87.7%  (107/122, KTC95% 81%–92%)
+  trả lời đúng  BẬT:  87.7%  (107/122, KTC95% 81%–92%)
+  thắng/thua theo cặp: 0/0   kiểm định dấu p = 1.000
+  R@1  TẮT 112/122  BẬT 111/122    MRR TẮT 0.940  BẬT 0.936
+  trả lời SAI bài: TẮT 4  BẬT 4
+
+[test — ngoài phạm vi]  (24 câu)
+  bị chặn       TẮT:  87.5%  (21/24, KTC95% 69%–96%)
+  bị chặn       BẬT:  87.5%  (21/24, KTC95% 69%–96%)
+  thắng/thua theo cặp: 0/0   kiểm định dấu p = 1.000

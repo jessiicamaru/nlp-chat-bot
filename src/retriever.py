@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -48,6 +49,10 @@ from config import (
     INDEX_CACHE_PATH,
     RANKING_METHOD,
     RETRIEVAL_THRESHOLD,
+    SIMILAR_MIN_SCORE,
+    SYNONYMS_ENABLED,
+    SYNONYMS_PATH,
+    SIMILAR_TOP_K,
     TFIDF_MAX_DF,
     TFIDF_MIN_DF,
     TFIDF_NGRAM_RANGE,
@@ -76,6 +81,18 @@ from vectorizer import (
 # Số lần lặp lại title/description khi dựng document index.
 TITLE_WEIGHT = 3
 DESC_WEIGHT = 2
+
+
+def load_synonyms(path: Path = SYNONYMS_PATH) -> list[tuple[str, str]]:
+    """Cặp (cách người dùng gõ, cách báo viết) đã lọc bằng tools/build_synonyms.py.
+
+    Sắp cụm DÀI trước để "tàu điện ngầm" được xét trước "tàu điện".
+    """
+    try:
+        pairs = json.loads(Path(path).read_text(encoding="utf-8")).get("pairs", {})
+    except (OSError, ValueError):
+        return []
+    return sorted(((s.lower(), d) for s, d in pairs.items()), key=lambda p: -len(p[0]))
 
 
 @dataclass
@@ -131,6 +148,7 @@ class NewsRetriever:
         freshness_reference: str = FRESHNESS_REFERENCE,
         fuzzy_threshold: float | None = FUZZY_THRESHOLD if FUZZY_ENABLED else None,
         glue_compounds: bool = True,
+        use_synonyms: bool = SYNONYMS_ENABLED,
     ):
         if ranking not in ("tfidf", "bm25"):
             raise ValueError(f"ranking phai la 'tfidf' hoac 'bm25', nhan duoc {ranking!r}")
@@ -142,6 +160,9 @@ class NewsRetriever:
         self.fuzzy_threshold = fuzzy_threshold
         # Chỉ đặt False khi cần dựng lại hành vi CŨ để so sánh (docs/09, mục 7).
         self.glue_compounds = glue_compounds
+        # Mở rộng câu hỏi bằng bảng đồng nghĩa viết tay (docs/11). Chỉ áp lúc
+        # tìm kiếm, không đụng tới index -> không cần dựng lại cache.
+        self.synonyms = load_synonyms() if use_synonyms else []
 
         # Chỉ mục thứ ba: n-gram ký tự của TIÊU ĐỀ đã bỏ dấu (xem config.FUZZY_*).
         self.char_vectorizer = TfidfVectorizer(ngram_range=(1, 1), sublinear_tf=True)
@@ -454,6 +475,33 @@ class NewsRetriever:
             combined = np.where(scored.mask, combined, 0.0)
         return combined, self._apply_freshness(combined)
 
+    # -- mở rộng câu hỏi bằng từ đồng nghĩa ----------------------------------
+    def expand_synonyms(self, query: str) -> str:
+        """Nối thêm cách viết của báo khi câu hỏi dùng từ đồng nghĩa.
+
+            "hỏa tiễn tái sử dụng" -> "hỏa tiễn tái sử dụng tên lửa"
+
+        NỐI THÊM chứ không thay thế: từ gốc vẫn giữ nguyên chiều của nó (có bài
+        dùng đúng "hỏa tiễn" thì vẫn khớp). Câu không dấu được so ở dạng bỏ dấu
+        và nối thêm dạng bỏ dấu, để câu vẫn đi đúng index không dấu — nhưng chỉ
+        với cụm từ HAI âm tiết trở lên: "de" bỏ dấu khớp cả "để", "đề", "dế".
+        """
+        if not self.synonyms or not query:
+            return query
+        folded = not has_diacritics(query)
+        low = query.lower()
+        adds: list[str] = []
+        for src, dst in self.synonyms:
+            if folded:
+                if " " not in src and has_diacritics(src):
+                    continue
+                src, dst = strip_accents(src), strip_accents(dst)
+            if (re.search(rf"(?<!\w){re.escape(src)}(?!\w)", low)
+                    and not re.search(rf"(?<!\w){re.escape(dst.lower())}(?!\w)", low)
+                    and dst not in adds):
+                adds.append(dst)
+        return f"{query} {' '.join(adds)}" if adds else query
+
     def rank(self, query: str, top_k: int = TOP_K, category: str | None = None,
              fuzzy: bool = False) -> list[tuple[int, float, float]]:
         """Top-k (doc_id, điểm xếp hạng, điểm chấp nhận), KHÔNG lọc ngưỡng.
@@ -462,6 +510,7 @@ class NewsRetriever:
         này hàng chục nghìn lần khi quét tham số. `fuzzy=True` xếp theo đường
         dự phòng gõ sai (điểm chấp nhận khi đó là cosine từ + cosine ký tự).
         """
+        query = self.expand_synonyms(query)
         scored = self._score(query, category)
         accept, scores = (self._score_fuzzy(query, scored) if fuzzy
                           else (scored.base, scored.scores))
@@ -482,6 +531,7 @@ class NewsRetriever:
         "từ chối" nên cũng không bao giờ đi vào đường dự phòng gõ sai.
         """
         threshold = self.threshold if min_score is None else min_score
+        query = self.expand_synonyms(query)
         scored = self._score(query, category)
 
         # XẾP HẠNG theo điểm đã nhân độ mới, nhưng CHẤP NHẬN theo cosine thuần.
@@ -711,6 +761,48 @@ class NewsRetriever:
             )
             for idx, row in subset.iterrows()
         ]
+
+    # -- gợi ý bài tương tự (Lab 10: recommend) -------------------------------
+    def similar(self, doc_id: int, top_k: int = SIMILAR_TOP_K,
+                same_category: bool = False,
+                min_score: float = SIMILAR_MIN_SCORE) -> list[RetrievalResult]:
+        """Các bài gần nhất với MỘT BÀI đã có trong kho (content-based).
+
+        Khác search(): đầu vào là một bài báo chứ không phải câu hỏi tự do, nên
+        so vector TF-IDF của bài với vector của mọi bài khác. Dùng lại đúng ma
+        trận index đã dựng (đã chuẩn hóa L2 -> tích vô hướng chính là cosine),
+        không dựng lại TF-IDF mỗi lần hỏi.
+
+        Bỏ chính nó, và bỏ bài có tiêu đề trùng hệt (VnExpress đôi khi đăng lại
+        một bài ở hai chuyên mục — gợi ý bản sao không có ích gì).
+        """
+        if self.doc_matrix is None or not 0 <= doc_id < self.doc_matrix.shape[0]:
+            return []
+        sims = np.asarray((self.doc_matrix @ self.doc_matrix[doc_id].T).todense()).ravel()
+        sims[doc_id] = -1.0
+        titles = self.df["title"].astype(str).str.strip().str.lower()
+        sims[(titles == titles.iloc[doc_id]).to_numpy()] = -1.0
+        if same_category:
+            cat = str(self.df.iloc[doc_id].get("category", ""))
+            sims[~(self.df["category"].astype(str) == cat).to_numpy()] = -1.0
+
+        order = np.argsort(-sims, kind="stable")[:top_k]
+        out = []
+        for i in order:
+            s = float(sims[i])
+            if s < min_score:
+                break
+            row = self.df.iloc[int(i)]
+            out.append(RetrievalResult(
+                doc_id=int(i), score=s, base_score=s, match="similar",
+                title=str(row.get("title", "")),
+                category=str(row.get("category", "")),
+                url=str(row.get("url", "")),
+                description=normalize_basic(row.get("description", "")),
+                snippet=normalize_basic(row.get("description", "")),
+                published_date=(self.published_dates[int(i)] if self.published_dates else None),
+            ))
+        return out
 
     def stats(self) -> dict:
         return {

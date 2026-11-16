@@ -46,6 +46,7 @@ nói bằng giọng chắc chắn.
 from __future__ import annotations
 
 import random
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -55,6 +56,7 @@ from config import (
     CATEGORY_SCOPED_THRESHOLD_FACTOR,
     CONFIG_RETRIEVAL,
     QUERY_FRAME_WORDS,
+    RECOMMEND_WORDS,
     CORPUS_RAW_PATH,
     INTENT_THRESHOLD,
     INTENTS_PATH,
@@ -64,7 +66,7 @@ from config import (
 )
 from dialogue import DialogueState, Turn
 from entities import extract, expand_query
-from preprocess import tokenize
+from preprocess import has_diacritics, strip_accents, tokenize
 from intent_classifier import IntentClassifier
 from normalizer import TeencodeNormalizer, prepare_user_text
 from retriever import NewsRetriever, RetrievalResult
@@ -110,6 +112,9 @@ class NewsChatbot:
         use_normalizer: bool = True,
         seed: int | None = RANDOM_SEED,
         intent_w_nb: float | None = None,
+        intent_model: str | None = None,
+        intent_features: str | None = None,
+        intent_c: float | None = None,
         freshness_alpha: float | None = None,
         freshness_halflife: float | None = None,
         ranking: str | None = None,
@@ -137,8 +142,10 @@ class NewsChatbot:
         # người dùng gõ — corpus báo chí vốn đã là văn viết chuẩn.
         self.normalizer = TeencodeNormalizer() if use_normalizer else None
 
-        self.classifier = (IntentClassifier(w_nb=intent_w_nb)
-                           if intent_w_nb is not None else IntentClassifier())
+        intent_kwargs = {k: v for k, v in (("w_nb", intent_w_nb), ("model", intent_model),
+                                            ("features", intent_features), ("C", intent_c))
+                         if v is not None}
+        self.classifier = IntentClassifier(**intent_kwargs)
         retriever_kwargs = {"threshold": retrieval_threshold}
         if freshness_alpha is not None:
             retriever_kwargs["freshness_alpha"] = freshness_alpha
@@ -252,6 +259,7 @@ class NewsChatbot:
             "browse_category": self._act_browse,
             "summarize": self._act_summarize,
             "source": self._act_source,
+            "recommend": self._act_recommend,
         }
         handler = handlers.get(action, self._act_reply)
         return handler(tag, user_text, info)
@@ -379,9 +387,68 @@ class NewsChatbot:
             lines.append(f"{i}. {r.title}\n   {r.url}")
         return BotReply(text="\n".join(lines), route="intent", results=self.state.last_results)
 
+    # -- gợi ý bài tương tự (Lab 10 recommend, RASA 3) ------------------------
+    _RECOMMEND_PHRASES = sorted((w.replace("_", " ") for w in RECOMMEND_WORDS), key=len, reverse=True)
+
+    @classmethod
+    def _strip_recommend_words(cls, text: str) -> str:
+        """Bỏ cụm "tương tự", "liên quan"... để chúng không làm loãng vector query."""
+        out = text
+        phrases = list(cls._RECOMMEND_PHRASES)
+        if not has_diacritics(text):
+            phrases = sorted(set(phrases) | {strip_accents(p) for p in phrases}, key=len, reverse=True)
+        for phrase in phrases:
+            out = re.sub(rf"(?<!\w){re.escape(phrase)}(?!\w)", " ", out, flags=re.IGNORECASE)
+        return re.sub(r"\s+", " ", out).strip()
+
+    def _format_similar(self, source: RetrievalResult, similar: list[RetrievalResult]) -> str:
+        lines = [f"Các bài tương tự với **{source.title}**:"]
+        for i, r in enumerate(similar, 1):
+            meta = " · ".join(x for x in (r.category, r.published_str, f"độ tương đồng {r.score:.2f}") if x)
+            lines.append(f"\n{i}. {r.title}\n   _({meta})_")
+            if r.description:
+                lines.append(f"   {r.description[:130]}...")
+        return "\n".join(lines)
+
+    def _act_recommend(self, tag: str, user_text: str, info) -> BotReply:
+        """"còn bài nào giống bài đó không" -> các bài gần nhất với bài đang xem.
+
+        Hai trường hợp:
+          - câu CÓ chủ đề riêng ("có bài nào giống vụ iphone 18 không"): tìm bài
+            đó như một câu hỏi bình thường, rồi gắn thêm danh sách bài tương tự.
+            Nhờ vậy nếu classifier nhận nhầm một câu hỏi tin tức thành intent
+            này, người dùng vẫn nhận được đúng câu trả lời truy hồi.
+          - câu KHÔNG có chủ đề: dùng bài vừa nhắc tới trong hội thoại.
+        """
+        if self._has_topic_beyond_category(user_text, "", extra=RECOMMEND_WORDS):
+            query = self._strip_recommend_words(user_text) or user_text
+            reply = self._handle_retrieval(query, extract(query, use_ner=self.use_ner))
+            if reply.route == "fallback" or not reply.results:
+                return reply
+            similar = self.retriever.similar(reply.results[0].doc_id)
+            if similar:
+                reply.text += "\n\n" + self._format_similar(reply.results[0], similar)
+            return reply
+
+        doc = self.state.current_doc
+        if doc is None:
+            return BotReply(
+                text="Bạn muốn tìm bài giống bài nào? Hãy tìm một bài trước, ví dụ "
+                     "\"tin về đảo Hải Nam\", rồi hỏi \"còn bài nào tương tự không\".",
+                route="intent",
+            )
+        similar = self.retriever.similar(doc.doc_id)
+        if not similar:
+            return BotReply(text=f"Mình chưa thấy bài nào đủ gần với \"{doc.title}\".",
+                            route="intent", results=[doc])
+        # Ghi nhớ để "cho mình link" / "tóm tắt bài đó" áp lên các bài vừa gợi ý.
+        self.state.remember_results(similar, user_text)
+        return BotReply(text=self._format_similar(doc, similar), route="intent", results=similar)
+
     # -- retrieval -----------------------------------------------------------
     @staticmethod
-    def _has_topic_beyond_category(user_text: str, category: str) -> bool:
+    def _has_topic_beyond_category(user_text: str, category: str,
+                                   extra: frozenset | set = frozenset()) -> bool:
         """Câu hỏi còn từ khóa nội dung nào ngoài tên chuyên mục không?
 
         Bỏ đi các token của chính tên chuyên mục và các từ khung câu ("tin",
@@ -404,12 +471,18 @@ class NewsChatbot:
                 out.update(t.lower().split("_"))
             return out
 
-        frame_syllables = syllables(list(QUERY_FRAME_WORDS))
-        category_syllables = syllables(tokenize(category, CONFIG_RETRIEVAL))
+        frame_syllables = syllables(list(QUERY_FRAME_WORDS) + list(extra))
+        category_syllables = syllables(tokenize(category, CONFIG_RETRIEVAL)) if category else set()
         skip = category_syllables | frame_syllables
+        extra_tokens = {w.lower() for w in extra}
+        if not has_diacritics(user_text):
+            # Câu gõ không dấu ("bai tuong tu"): so ở dạng đã bỏ dấu, nếu không
+            # "bai"/"tuong" bị coi là từ nội dung chỉ vì khác "bài"/"tương".
+            skip |= {strip_accents(s) for s in skip}
+            extra_tokens |= {strip_accents(w) for w in extra_tokens}
 
         for token in tokenize(user_text, CONFIG_RETRIEVAL):
-            if token.lower() in QUERY_FRAME_WORDS:
+            if token.lower() in QUERY_FRAME_WORDS or token.lower() in extra_tokens:
                 continue
             # Token còn mang nội dung nếu có ÍT NHẤT một âm tiết không thuộc
             # tên chuyên mục và cũng không phải từ khung.

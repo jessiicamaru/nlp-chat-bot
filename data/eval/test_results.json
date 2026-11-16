@@ -1,9 +1,26 @@
 {
  "intent_accuracy": [
-  16,
+  21,
   26
  ],
- "intent_macro_f1": 0.712121212121212,
+ "intent_macro_f1": 0.9151515151515152,
+ "intent_safety": [
+  142,
+  152
+ ],
+ "intent_dummy_accuracy": [
+  2,
+  26
+ ],
+ "intent_before_after": {
+  "before": 16,
+  "after": 21,
+  "fixed": 5,
+  "new_errors": 0,
+  "still_wrong": 5,
+  "safety_before": 142,
+  "safety_after": 142
+ },
  "recall_at_1": [
   112,
   122
@@ -99,19 +116,19 @@
   }
  },
  "e2e_answer": [
-  101,
+  102,
   122
  ],
  "e2e_refuse": [
-  18,
+  16,
   24
  ],
  "e2e_typo_answer": [
-  90,
+  92,
   122
  ],
  "e2e_typo_wrong": [
-  8,
+  9,
   122
  ]
 }
