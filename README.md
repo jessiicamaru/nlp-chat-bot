@@ -28,12 +28,13 @@ Chi tiết phương pháp và lịch sử sửa đổi: [docs/06](docs/06-danh-g
 | Hạng mục | Chỉ số | Kết quả trên TEST | KTC 95% |
 |---|---|---|---|
 | TF-IDF tự cài đặt | khớp với scikit-learn | **28/28 test pass**, sai số ~1e-16 | — |
+| Logistic Regression tự cài đặt (Lab 06) | khớp sklearn | **8/8 cấu hình**, sai số < 1e-5 | — |
 | BM25 tự cài đặt | khớp cài đặt tham chiếu | **17/17 test pass** | — |
 | Truy hồi | Recall@1 | **93.4%** (114/122) | 88–97% |
 | Truy hồi | Recall@3 | **95.9%** (117/122) | 91–98% |
 | Truy hồi | MRR | **0.950** | — |
 | Truy hồi — teencode | Recall@1 | 78.6% (11/14) | 52–92% |
-| Intent classification | Accuracy | **61.5%** (16/26) | 43–78% |
+| Intent classification | Accuracy | **61.5%** (16/26) → **80.8%** (21/26) sau nhánh `cai-tien-tu-labs` | 43–78% → 62–91% |
 | **Đầu-cuối** | câu tin tức → đúng bài | **77.0%** (94/122) | 69–84% |
 | **Đầu-cuối** | câu ngoài phạm vi → bot từ chối | **75.0%** (18/24) | 55–88% |
 | Chuẩn hóa teencode | ERR trên ViLexNorm test | **67.8%** | — |
@@ -63,6 +64,25 @@ Bảng trên là bản **nộp bài**. Trên kho đã crawl thêm, cùng một b
 Cái giá: số câu **trả lời sai** trên tập gõ sai tăng 7 → 8 (đường dự phòng biến
 một phần "từ chối" thành "trả lời"). Chi tiết và cách chọn ngưỡng: docs/09.
 
+### Sau nhánh `cai-tien-tu-labs` (áp dụng Lab 06–10 + RASA)
+
+Intent chuyển sang **n-gram ký tự (Lab 09) + Logistic Regression tự cài đặt
+(Lab 06)**, chọn trên DEV; thêm **gợi ý bài tương tự** (Lab 10 / RASA 3); thử bảng
+đồng nghĩa (RASA 1) — kết quả âm nên tắt. Cùng bộ test, cùng mã, chỉ đổi cấu hình
+intent ([docs/11](docs/11-cai-tien-tu-labs.md)):
+
+| Chỉ số trên TEST | Trước | Sau |
+|---|---|---|
+| Intent accuracy | 16/26 (61.5%) | **21/26 (80.8%)** — sửa 5 câu, làm hỏng 0 |
+| Câu hỏi thường → đúng bài (đầu-cuối) | 101/122 | **102/122** |
+| Câu gõ sai → đúng bài (đầu-cuối) | 90/122 | **92/122** |
+| Câu ngoài phạm vi bị từ chối | **19/24** | 16/24 |
+
+Cái giá: ba câu ngoài phạm vi ("hướng dẫn làm bánh mì", "cách nuôi cá betta",
+"lịch âm hôm nay") nay nhận câu soạn sẵn (lời hướng dẫn / thống kê) thay vì lời
+từ chối. Không câu nào bị trả lời bằng thông tin sai, nhưng vẫn là trả lời không
+đúng chỗ — ghi lại đầy đủ ở docs/11, mục 4.3.
+
 ---
 
 ## Cài đặt
@@ -88,8 +108,8 @@ python src/cli.py --explain "tin về đảo hải nam"  # giải thích vì sao
 python src/api.py
 
 # Kiểm thử và đánh giá
-python tests/test_vectorizer.py     # đối chiếu TF-IDF với sklearn + BM25 với cài đặt tham chiếu
-python tests/test_chatbot.py        # 26 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật
+python tests/test_vectorizer.py     # đối chiếu TF-IDF / n-gram ký tự / Logistic Regression với sklearn + BM25
+python tests/test_chatbot.py        # 30 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
 python tests/test_rag.py            # 29 kiểm thử lớp RAG, không cần GPU
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec tự cài đặt (kiểm tra gradient)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST (Recall@k, MRR, F1, KTC 95%)
@@ -98,6 +118,8 @@ python tools/build_typo_sets.py     # sinh tập truy vấn GÕ SAI từ dev/tes
 python tools/compare_improvements.py # chọn thiết kế chống gõ sai + so trước/sau
 python tools/exp_word2vec.py        # thí nghiệm Lab 05: Word2Vec vs TF-IDF (docs/10)
 python tools/stress_test.py         # thử 136 câu hỏi kiểu người dùng thật
+python tools/exp_synonyms.py        # thí nghiệm bảng đồng nghĩa RASA 1 (docs/11, kết quả âm)
+python tools/relevance_eval.py make # bảng chấm tay 0/1/2 cho Precision@k (Lab 10); chấm xong: score
 python src/normalizer.py            # học + đánh giá từ điển teencode (ERR)
 python src/generator.py             # thí nghiệm sinh văn bản n-gram
 
@@ -133,6 +155,7 @@ python tools/rebuild_index.py       # dựng lại index + kiểm tra khói sau 
 | **Hiểu câu gõ không dấu** | `tin ve dao hai nam` |
 | **Hiểu teencode** | `bt gì về vụ iphone k b` → `biết gì về vụ iphone không bạn` |
 | **Chịu được gõ sai chính tả** | `thám hiểm Sơn Dòng` → vẫn ra bài "Sơn Đoòng", kèm lời nhắc "có thể bạn gõ nhầm" |
+| **Gợi ý bài tương tự** | `còn bài nào tương tự không`, `có bài nào giống vụ iphone 18 không` |
 | **Hiểu câu chỉ có tên riêng** | `Sơn Đoòng`, `hang Sơn Đoòng` — trước đây bị từ chối vì tách từ lệch ngữ cảnh |
 | **Từ chối khi không biết** | `thời tiết sao hỏa hôm nay` → nói thẳng là không có dữ liệu |
 
@@ -201,7 +224,7 @@ final-project/
 │   ├── preprocess.py        # pipeline tiếng Việt (Lab 03) + xử lý không dấu
 │   ├── vectorizer.py        # BoW / n-gram / TF-IDF / cosine / BM25 — TỰ CÀI ĐẶT
 │   ├── word2vec.py          # Word2Vec skip-gram — TỰ CÀI ĐẶT, chỉ dùng cho thí nghiệm
-│   ├── intent_classifier.py # Naive Bayes TỰ CÀI ĐẶT + ensemble cosine
+│   ├── intent_classifier.py # NB + Logistic Regression TỰ CÀI ĐẶT, n-gram từ / ký tự, ensemble cosine
 │   ├── retriever.py         # truy hồi 2 tầng: bài báo -> câu
 │   ├── normalizer.py        # chuẩn hóa teencode học từ ViLexNorm
 │   ├── generator.py         # n-gram LM — thí nghiệm đối chứng sinh văn bản
@@ -217,7 +240,7 @@ final-project/
 │   └── web/index.html       # giao diện chat
 ├── data/
 │   ├── raw/corpus_raw.csv           # 381 bài báo (532 trên nhánh cập nhật)
-│   ├── intents/intents_vi.json      # 14 intent, 164 pattern
+│   ├── intents/intents_vi.json      # 15 intent, 176 pattern
 │   ├── eval/dev.json                # tập DEV — để dò tham số
 │   ├── eval/test.json               # tập TEST — chỉ để báo cáo
 │   ├── eval/conflict_case.json      # ca tin mâu thuẫn + bài "tương lai" (2 ràng buộc cứng)
@@ -247,7 +270,7 @@ final-project/
 │   ├── 09-cai-thien-mo-hinh.md          # năm "đòn bẩy" cải thiện + ba ca sửa thật
 │   └── 10-word2vec-lab05.md             # Lab 05: có nên đưa Word2Vec vào bot? (không)
 ├── tests/test_vectorizer.py         # TF-IDF vs sklearn, BM25 vs tham chiếu
-├── tests/test_chatbot.py            # 26 kiểm thử hồi quy
+├── tests/test_chatbot.py            # 30 kiểm thử hồi quy
 ├── tests/test_rag.py                # 29 kiểm thử RAG (không cần GPU)
 ├── tests/test_word2vec.py           # 12 kiểm thử Word2Vec (gradient, kho đồ chơi)
 ├── tools/build_eval_sets.py         # sinh tập dev/test
@@ -276,6 +299,12 @@ final-project/
 | **Lab 03** | `preprocess_vi(text, config)`, stopwords | `preprocess.py` — pipeline dùng chung |
 | **Lab 04** | BoW, n-gram, TF-IDF, cosine similarity | `vectorizer.py`, `retriever.py`, và phần **TF-IDF + cosine** của `intent_classifier.py` |
 | **Lab 05** | Word2Vec, vector tài liệu trung bình, OOV & độ phủ | `word2vec.py` — **tự cài đặt**, dùng cho **thí nghiệm**, KHÔNG vào bot vì thua TF-IDF trên dữ liệu này ([docs/10](docs/10-word2vec-lab05.md)) |
+| **Lab 06** | NB / Logistic Regression / Linear SVM trên cùng TF-IDF, Dummy baseline, fit chỉ trên train | `intent_classifier.py` — **Logistic Regression softmax tự cài đặt** (đối chiếu sklearn trong `tests/test_vectorizer.py`), so với NB trong cùng lưới dò; baseline Dummy trong báo cáo test ([docs/11](docs/11-cai-tien-tu-labs.md)) |
+| **Lab 07** | Macro-F1, confusion matrix, giả thuyết → đổi một thứ → trước/sau, fixed / new_errors / still_wrong | `evaluate.py` — tách DEV/TEST, KTC 95%, kiểm định dấu, ma trận nhầm lẫn intent, phân nhóm trước/sau; `tools/compare_improvements.py` |
+| **Lab 08** | CNN / LSTM (Keras) | **Không dùng**: intent chỉ có 176 câu mẫu, quá ít cho mạng nơ-ron; lõi phải tự cài đặt. Lý do ở [docs/11](docs/11-cai-tien-tu-labs.md) |
+| **Lab 09** | Intent bằng TF-IDF **n-gram ký tự** + LR, entity, slot, trạng thái hội thoại | Đặc trưng n-gram ký tự (2–5) cho intent — **đang dùng**; `dialogue.py` (trạng thái). Slot filling không cần cho bot tin tức |
+| **Lab 10** | Search, **recommend** bài tương tự, P@k với nhãn chấm tay 0/1/2, lưu index | `retriever.search` / `retriever.similar` (intent `bai_tuong_tu`), cache joblib, `tools/relevance_eval.py` (bảng chấm tay + P@k) |
+| **RASA 1, 3** | intent / entity / slot / stories; synonyms; custom action gợi ý phim bằng TF-IDF | Đối chiếu khái niệm Rasa ↔ module ở [docs/11](docs/11-cai-tien-tu-labs.md); synonyms → bảng đồng nghĩa (thử, kết quả âm, **tắt**); gợi ý phim → "bài tương tự" |
 
 **Những phần KHÔNG đến từ lab** (tự bổ sung, để không nhận vơ): bộ phân lớp
 **Multinomial Naive Bayes** (`intent_classifier.py` — Lab 04 chỉ dạy biểu diễn
@@ -336,7 +365,7 @@ TF-IDF (kiểm định dấu có cặp trên dev: 3 thắng / 3 thua / 106 hòa,
 Nguyên nhân có kiểm chứng: độ bão hòa tf của BM25 triệt tiêu mẹo lặp tiêu đề để
 tăng trọng số — MRR của BM25 tăng đều khi giảm bão hòa (tăng k1).
 
-**10. Kiểm thử hồi quy.** 26 test, mỗi cái ứng với một lỗi thật từng làm bot trả
+**10. Kiểm thử hồi quy.** 30 test, mỗi cái ứng với một lỗi thật từng làm bot trả
 lời sai mà không báo lỗi. Chúng đã bắt được hai lỗi thiết kế ngay lần chạy đầu.
 
 **11. Đã kiểm chứng vì sao KHÔNG sinh văn bản.** `src/generator.py` cài đặt
@@ -369,8 +398,10 @@ chép nguyên văn). Lựa chọn kiến trúc dựa trên số liệu, không p
    nhẹ* vấn đề: nếu bài cũ liên quan **vượt trội** thì nó vẫn thắng. Bot không
    hiểu bài B phủ định bài A.
 
-7. **Intent classifier là điểm yếu lớn nhất** — 61.5% trên test. Câu ngắn,
-   cách diễn đạt đời thường ("ừm", "thanks nhé") có độ tin cậy dưới ngưỡng.
+7. **Intent classifier vẫn là điểm yếu** — đã lên 80.8% trên test nhờ n-gram ký tự
+   (docs/11; "ừm", "thanks nhé" nay nhận đúng), nhưng tập test intent chỉ 26 câu
+   (KTC 62–91%), và n-gram ký tự kéo vài câu ngoài phạm vi có chữ "hướng dẫn" về
+   intent `huong_dan` (từ chối đầu-cuối 19 → 16/24).
 8. **Khoảng cách thành phần → đầu-cuối** — truy hồi đúng 93.4% nhưng đầu-cuối
    chỉ 77.0%, chủ yếu do ngưỡng chấp nhận (đánh đổi để không trả lời bừa).
 9. **Tầng chọn câu có thể bỏ sót câu trả lời** — truy hồi đúng bài nhưng chỉ vài

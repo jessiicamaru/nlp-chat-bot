@@ -291,6 +291,59 @@ def cache_tinh_lai_do_moi_theo_nua_chu_ky():
 
 
 # ---------------------------------------------------------------------------
+# Gợi ý bài tương tự (Lab 10 recommend)
+# ---------------------------------------------------------------------------
+@test
+def goi_y_bai_tuong_tu_theo_bai_vua_xem():
+    """'còn bài nào tương tự không' phải dựa vào bài vừa xem, không trả lại chính nó."""
+    b = bot()
+    b.respond("tin về đảo hải nam")
+    for q in ["còn bài nào tương tự không", "bai tuong tu"]:
+        b.reset()
+        b.respond("tin về đảo hải nam")
+        r = b.respond(q)
+        assert r.intent == "bai_tuong_tu" and r.results, (q, r.intent, r.text[:80])
+        assert all(x.url != URL_HAI_NAM for x in r.results), q
+        scores = [x.score for x in r.results]
+        assert scores == sorted(scores, reverse=True), scores
+    # "cho mình link" sau khi gợi ý -> link của các bài vừa gợi ý.
+    link = b.respond("cho mình link")
+    assert r.results[0].url in link.text
+
+
+@test
+def goi_y_khi_chua_xem_bai_nao():
+    """Chưa có bài nào trong hội thoại -> hỏi lại, không gợi ý bừa."""
+    r = bot().respond("bài liên quan")
+    assert r.intent == "bai_tuong_tu" and not r.results and "tìm một bài trước" in r.text
+
+
+@test
+def goi_y_kem_chu_de_van_tra_loi_cau_hoi():
+    """Câu có chủ đề riêng: vẫn trả lời truy hồi như thường, chỉ thêm danh sách gợi ý."""
+    r = bot().respond("có bài nào giống vụ iphone 18 không")
+    assert r.route == "retrieval" and r.results, (r.route, r.text[:80])
+    assert "iphone" in r.results[0].title.lower()
+    assert "Các bài tương tự" in r.text
+
+
+@test
+def similar_khop_cosine_va_bo_chinh_no():
+    """retriever.similar = cosine giữa hai hàng của ma trận TF-IDF, bỏ chính bài đó."""
+    import numpy as np
+    r = bot().retriever
+    doc = int(CORPUS.index[CORPUS["url"] == URL_HAI_NAM][0])
+    got = r.similar(doc, top_k=5, min_score=0.0)
+    M = r.doc_matrix
+    brute = np.asarray((M @ M[doc].T).todense()).ravel()
+    assert doc not in [x.doc_id for x in got]
+    for x in got:
+        assert abs(x.score - brute[x.doc_id]) < 1e-9
+    same = r.similar(doc, top_k=5, same_category=True, min_score=0.0)
+    assert all(x.category == CORPUS.loc[doc, "category"] for x in same)
+
+
+# ---------------------------------------------------------------------------
 def main() -> int:
     passed, failed = 0, 0
     print("=" * 70)

@@ -226,6 +226,41 @@ def test_char_ngrams():
     check("tfidf trên n-gram ký tự", ours, ref.toarray()[:, order])
 
 
+def test_char_ngram_doc_multi_n():
+    """char_ngram_doc (intent, Lab 09) phải khớp sklearn char_wb với ngram_range=(2, 5)."""
+    from intent_classifier import char_ngram_doc
+    print("\n--- n-gram ký tự (2, 5) cho intent ---")
+    analyzer = SkTfidf(analyzer="char_wb", ngram_range=(2, 5)).build_analyzer()
+    for t in ["cảm ơn nhé", "tóm tắt bài đó", "a b", "còn bài nào tương tự không"]:
+        check(f"char_ngram_doc {t!r}", 0.0 if sorted(char_ngram_doc(t, n_range=(2, 5)))
+              == sorted(analyzer(t)) else 1.0, 0.0)
+
+
+def test_softmax_regression():
+    """Logistic Regression softmax tự cài đặt vs sklearn LogisticRegression (Lab 06)."""
+    from sklearn.linear_model import LogisticRegression
+
+    from intent_classifier import SoftmaxRegression
+
+    print("\n--- Logistic Regression (softmax) ---")
+    rng = np.random.default_rng(0)
+    X = TfidfVectorizer(ngram_range=(1, 2)).fit_transform(TOKENIZED * 3)
+    y = ["a", "b", "a", "c", "b"] * 3
+    X_new = TfidfVectorizer(ngram_range=(1, 2)).fit(TOKENIZED).transform(Q_TOKENIZED + TOKENIZED)
+    X_dense = rng.random((40, 6))
+    y_dense = list(rng.choice(["x", "y", "z", "w"], size=40, p=[0.5, 0.25, 0.15, 0.1]))
+    for name, (Xa, ya, Xb) in {
+        "tfidf thưa": (X, y, X_new[:, : X.shape[1]] if X_new.shape[1] >= X.shape[1] else X),
+        "đặc, lớp lệch": (X_dense, y_dense, rng.random((10, 6))),
+    }.items():
+        for C in (1.0, 10.0):
+            for cw in (None, "balanced"):
+                ours = SoftmaxRegression(C=C, class_weight=cw).fit(Xa, ya)
+                sk = LogisticRegression(C=C, class_weight=cw, max_iter=10000, tol=1e-10).fit(Xa, ya)
+                assert list(sk.classes_) == ours.classes_
+                check(f"proba {name} C={C} cw={cw}", ours.predict_proba(Xa), sk.predict_proba(Xa), atol=1e-5)
+
+
 if __name__ == "__main__":
     print("=" * 74)
     print("ĐỐI CHIẾU TF-IDF TỰ CÀI ĐẶT  vs  scikit-learn")
@@ -240,6 +275,8 @@ if __name__ == "__main__":
     test_edge_cases()
     test_bm25()
     test_char_ngrams()
+    test_char_ngram_doc_multi_n()
+    test_softmax_regression()
 
     print("\n" + "=" * 74)
     print(f"KẾT QUẢ: {PASS} pass / {FAIL} fail")

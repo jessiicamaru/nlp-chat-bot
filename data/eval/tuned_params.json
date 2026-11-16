@@ -1,6 +1,9 @@
 {
- "intent_w_nb": 1.0,
- "intent_threshold": 0.25,
+ "intent_model": "logreg",
+ "intent_features": "char",
+ "intent_c": 10.0,
+ "intent_w_nb": 0.8,
+ "intent_threshold": 0.4,
  "ranking": "tfidf",
  "bm25_k1": 2.0,
  "bm25_b": 0.9,

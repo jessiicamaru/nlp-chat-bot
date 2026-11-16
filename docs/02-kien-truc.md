@@ -27,19 +27,19 @@
                                      |
                                      v
              +------------------------------------------------+
-        [2]  |  IntentClassifier.predict()  Lab 03 + 04 (*)   |
-             |  preprocess_vi(CONFIG_INTENT) -> TF-IDF (1,2)   |
-             |  score = w_nb·P_NB(c|x) + (1-w_nb)·max cos(x,p_c)|
-             |  w_nb = 1.0 (Naive Bayes thuần, dò trên dev)    |
-             |  câu không dấu -> mô hình phụ ở mức âm tiết     |
+        [2]  |  IntentClassifier.predict()  Lab 06 + 09 (*)   |
+             |  TF-IDF n-gram KÝ TỰ (2-5) -> Logistic Regr.    |
+             |  score = 0.8·P_LR(c|x) + 0.2·max cos(x,p_c)     |
+             |  (logreg/ký tự chọn trên dev; NB vẫn có, docs/11)|
+             |  câu không dấu -> mô hình phụ đã bỏ dấu         |
              +------------------------------------------------+
                   |                                   |
-   conf >= 0.25   |                                   |  conf < 0.25
+   conf >= 0.40   |                                   |  conf < 0.40
    và action      |                                   |  hoặc action == retrieve
    != retrieve    v                                   v
    +----------------------------+     +------------------------------------------+
    | thực thi action            | [3] |  NewsRetriever.search()       Lab 04     |
-   | reply / help /             |     |  - chọn index: có dấu | âm tiết không dấu |
+   | reply / help / recommend / |     |  - chọn index: có dấu | âm tiết không dấu |
    | list_categories / stats /  |     |  - lọc từ khung câu hỏi (QUERY_FRAME_WORDS)|
    | browse_category /          |     |  - XẾP HẠNG: cosine TF-IDF (hoặc BM25)    |
    | summarize / source         |     |              x (1 + 0.3·recency)          |
@@ -89,7 +89,7 @@
 | `preprocess.py` | Chuẩn hóa NFC, tách từ (có cache), stopwords, bỏ dấu, hạ về âm tiết | Lab 03 |
 | `normalizer.py` | Học từ điển teencode từ ViLexNorm; `prepare_user_text` dùng chung cho bot và đánh giá | — |
 | `vectorizer.py` | BoW, n-gram, TF-IDF, chuẩn hóa L2, cosine, BM25 — **tự cài đặt** | Lab 04 |
-| `intent_classifier.py` | Multinomial Naive Bayes **tự cài đặt** + tín hiệu cosine tới pattern | TF-IDF + cosine: Lab 04. **Naive Bayes: ngoài phạm vi lab** |
+| `intent_classifier.py` | Logistic Regression softmax + Multinomial Naive Bayes **tự cài đặt**, đặc trưng n-gram từ / ký tự, tín hiệu cosine tới pattern | TF-IDF + cosine: Lab 04. Logistic Regression: Lab 06. n-gram ký tự: Lab 09. **Naive Bayes: không thuộc lab nào** |
 | `retriever.py` | Truy hồi hai tầng, ba index (có dấu / âm tiết / n-gram ký tự), độ mới, cache đĩa, giải thích | Lab 01 + 04 |
 | `dates.py` | Đọc ngày đăng VnExpress, tính điểm độ mới | — |
 | `entities.py` | NER + Regex, nhận diện chuyên mục | Lab 01 |
@@ -160,7 +160,7 @@ không mô-đun lõi nào phụ thuộc vào nó.
 |---|---|
 | Vocabulary index chính (unigram + bigram) | 105.020 term |
 | Vocabulary index âm tiết không dấu | 87.294 term |
-| Vocabulary intent classifier | 493 term (164 pattern, 14 intent) |
+| Vocabulary intent classifier | 2.080 n-gram ký tự đang dùng (kênh từ: 537 term) — 176 pattern, 15 intent |
 | Từ điển teencode học được | 342 ánh xạ |
 | Dựng index, không có cache | ~24 s (gần như toàn bộ là `word_tokenize`) |
 | Khởi động bot, có cache joblib | ~1.1 s |

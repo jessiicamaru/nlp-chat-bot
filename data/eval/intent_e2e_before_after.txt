@@ -1,0 +1,16 @@
+Đầu-cuối trên TEST, cùng mã nhánh cai-tien-tu-labs, chỉ đổi cấu hình intent
+
+[TRƯỚC: nb / word / w=1.0 / ngưỡng 0.25]
+  tin tức -> đúng bài :  82.8%  (101/122, KTC95% 75%–88%)
+  ngoài phạm vi -> từ chối:  79.2%  (19/24, KTC95% 60%–91%)
+  gõ sai -> đúng bài  :  73.8%  (90/122, KTC95% 65%–81%)
+
+[SAU: logreg / char / C=10 / w=0.8 / ngưỡng 0.40]
+  tin tức -> đúng bài :  83.6%  (102/122, KTC95% 76%–89%)
+  ngoài phạm vi -> từ chối:  66.7%  (16/24, KTC95% 47%–82%)
+  gõ sai -> đúng bài  :  75.4%  (92/122, KTC95% 67%–82%)
+
+Câu ngoài phạm vi đổi kết quả:
+  'hướng dẫn làm bánh mì sandwich': TRƯỚC ('fallback', 'huong_dan')  SAU ('intent', 'huong_dan')
+  'cách nuôi cá betta': TRƯỚC ('fallback', 'huong_dan')  SAU ('intent', 'huong_dan')
+  'lịch âm hôm nay là ngày bao nhiêu': TRƯỚC ('fallback', 'thong_ke_corpus')  SAU ('intent', 'thong_ke_corpus')

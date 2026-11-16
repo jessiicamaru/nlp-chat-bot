@@ -23,6 +23,7 @@ CORPUS_PROCESSED_PATH = PROCESSED_DIR / "corpus_processed.csv"
 KB_PATH = PROCESSED_DIR / "knowledge_base.csv"
 INTENTS_PATH = INTENTS_DIR / "intents_vi.json"
 STOPWORDS_PATH = RESOURCES_DIR / "vietnamese-stopwords.txt"
+SYNONYMS_PATH = RESOURCES_DIR / "synonyms_vi.json"
 
 for _d in (PROCESSED_DIR, MODELS_DIR):
     _d.mkdir(parents=True, exist_ok=True)
@@ -91,11 +92,12 @@ CONFIG_RETRIEVAL = {
 RETRIEVAL_THRESHOLD = 0.13
 
 # Ngưỡng điểm để chấp nhận nhãn intent từ classifier.
-# Dò lưới (w_nb x threshold) trên DEV: w_nb=1.0, threshold=0.25 cho điểm cân
-# bằng tốt nhất — accuracy 82.2%, safety 92.7% (data/eval/test_report_v3.txt).
-# Trên TEST: accuracy 61.5% (16/26) — điểm yếu lớn nhất của hệ thống (docs/06).
-# (Lịch sử: lần dò cũ bị rò rỉ chọn w_nb=0.8 và báo cáo 88.5%.)
-INTENT_THRESHOLD = 0.25
+# Dò lưới (bộ phân loại x đặc trưng x w_nb x ngưỡng) trên DEV (PHA 1.1,
+# data/eval/test_report_v6.txt): logreg + n-gram ký tự, w=0.8, ngưỡng 0.40 —
+# dev accuracy 93.3%, safety 91.9% (NB mức từ cũ trên cùng dev: 88.9% / 84.4%).
+# (Lịch sử: NB mức từ, w=1.0, ngưỡng 0.25 — test accuracy 61.5% (16/26);
+#  lần dò cũ bị rò rỉ chọn w_nb=0.8 và báo cáo 88.5%.)
+INTENT_THRESHOLD = 0.40
 
 # Khi người dùng đã tự nêu chuyên mục ("tin du lịch ninh bình"), tập ứng viên
 # co lại còn vài chục bài cùng chủ đề, nên một cosine thấp hơn vẫn là bằng
@@ -103,11 +105,21 @@ INTENT_THRESHOLD = 0.25
 # Hằng số đặt tay (chưa dò trên dev vì dev có quá ít câu nêu chuyên mục).
 CATEGORY_SCOPED_THRESHOLD_FACTOR = 0.6
 
-# Trọng số của Naive Bayes trong ensemble; phần còn lại (1 - w_nb) là tín hiệu
-# cosine tới pattern gần nhất. Xem giải thích trong intent_classifier.py.
-# Giá trị 1.0 (dò trên dev) nghĩa là hiện dùng NAIVE BAYES THUẦN — tín hiệu
-# cosine vẫn được cài đặt nhưng không đóng góp vào điểm.
-INTENT_W_NB = 1.0
+# Trọng số của XÁC SUẤT MÔ HÌNH (NB hoặc logreg) trong ensemble; phần còn lại
+# (1 - w_nb) là tín hiệu cosine tới pattern gần nhất. Tên giữ "w_nb" vì lịch sử.
+# 0.8 (dò trên dev): 80% xác suất logreg + 20% cosine tới câu mẫu gần nhất.
+# (Lịch sử: 1.0 = Naive Bayes thuần, dùng tới trước nhánh cai-tien-tu-labs.)
+INTENT_W_NB = 0.8
+
+# Bộ phân loại intent và loại đặc trưng (Lab 06 + Lab 09). Chọn bằng
+# `python src/evaluate.py` trên DEV (PHA 1.1), cùng lưới với w_nb và ngưỡng:
+#   INTENT_MODEL    : "nb" (Multinomial Naive Bayes) | "logreg" (softmax, tự cài đặt)
+#   INTENT_FEATURES : "word" (TF-IDF từ 1-2 gram) | "char" (n-gram ký tự) | "word+char"
+#   INTENT_C        : nghịch đảo độ mạnh điều chuẩn của logreg (chỉ dùng khi logreg)
+INTENT_MODEL = "logreg"
+INTENT_FEATURES = "char"
+INTENT_C = 10.0
+INTENT_CHAR_RANGE = (2, 5)     # như Lab 09: char_wb (2, 5)
 
 # Số document trả về tối đa cho một truy vấn.
 TOP_K = 3
@@ -233,6 +245,36 @@ INDEX_CACHE_PATH = MODELS_DIR / "retriever_index.joblib"
 FUZZY_ENABLED = True
 FUZZY_CHAR_N = 3
 FUZZY_THRESHOLD = 0.52
+
+
+# ------------------------------------------------ GỢI Ý BÀI TƯƠNG TỰ (Lab 10) --
+# "còn bài nào giống bài đó không" -> so vector TF-IDF của BÀI vừa xem với mọi bài
+# khác (content-based recommendation, retriever.similar).
+# SIMILAR_MIN_SCORE đặt tay, chưa dò: không có tập nhãn "bài nào tương tự bài nào".
+# Mục đích chỉ là không gợi ý bài gần như không chung term nào (cosine ~0).
+SIMILAR_TOP_K = 3
+SIMILAR_MIN_SCORE = 0.05
+
+# Từ chỉ mang nghĩa "cho tôi bài tương tự", không phải chủ đề cần tìm. Bỏ chúng
+# đi rồi mà câu VẪN còn từ nội dung ("bài giống vụ iphone") -> người dùng nêu
+# chủ đề mới, tìm bài đó trước rồi mới gợi ý bài tương tự của nó.
+RECOMMEND_WORDS = {
+    "tương_tự", "tương", "tự", "giống", "liên_quan", "gợi_ý", "đề_xuất", "khác",
+    "thêm", "cùng", "chủ_đề", "nữa", "còn", "kiểu", "vậy", "đó", "này", "ấy",
+    "na_ná", "loại", "đọc_thêm", "xem_thêm",
+}
+
+
+# ------------------------------------------------- BẢNG ĐỒNG NGHĨA (RASA 1) --
+# Mở rộng câu hỏi bằng bảng đồng nghĩa viết tay (data/resources/synonyms_vi.json,
+# lọc bằng tools/build_synonyms.py). Quyết định bằng luật viết TRƯỚC khi chạy
+# (tools/exp_synonyms.py, kết quả data/eval/synonyms_report.txt, docs/11):
+#   dev_paraphrase: R@1 11 -> 13 / 19 nhưng số câu TRẢ LỜI ĐÚNG giữ nguyên 7 -> 7
+#   (bài đúng lên hạng 1 nhưng cosine vẫn dưới ngưỡng); dev từ khóa và câu ngoài
+#   phạm vi không đổi. Không đạt luật "phải tăng" -> TẮT.
+#   Test: trả lời đúng 13 -> 12 / 28 — "hỏa tiễn dùng lại được" + "tên lửa" kéo
+#   sang bài tên lửa khác. Kết quả âm, giữ mã để thí nghiệm tái lập được.
+SYNONYMS_ENABLED = False
 
 
 # ----------------------------------------------------------- CÁCH XẾP HẠNG --
