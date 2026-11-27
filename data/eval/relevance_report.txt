@@ -1,0 +1,13 @@
+30 câu hỏi (mẫu cố định từ TEST), top-5
+
+  P@1                              1.000
+  P@3                              0.400
+  P@5                              0.260
+  P@1 nghiêm                       0.967
+  P@3 nghiêm                       0.333
+  P@5 nghiêm                       0.207
+  R@1 theo URL                     0.933
+  R@5 theo URL                     1.000
+  bài liên quan ngoài nhãn vàng    9 (trên 30 câu)
+
+P@1 (người chấm) - R@1 (URL) = phần câu trả lời ĐÚNG mà nhãn vàng theo URL bỏ sót.

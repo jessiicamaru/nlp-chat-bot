@@ -327,7 +327,7 @@ idf, ma trận TF-IDF, vector query và cosine similarity**.
 code(r"""
 import subprocess
 result = subprocess.run(
-    [sys.executable, str(PROJECT_DIR / "tests" / "test_vectorizer.py")],
+    [sys.executable, "-X", "utf8", str(PROJECT_DIR / "tests" / "test_vectorizer.py")],
     capture_output=True, text=True, encoding="utf-8",
 )
 print(result.stdout[-2200:])
@@ -434,7 +434,7 @@ Kết quả được lưu vào `data/eval/test_results.json` và dùng lại ở
 
 code(r"""
 result = subprocess.run(
-    [sys.executable, str(PROJECT_DIR / "src" / "evaluate.py")],
+    [sys.executable, "-X", "utf8", str(PROJECT_DIR / "src" / "evaluate.py")],
     capture_output=True, text=True, encoding="utf-8", cwd=str(PROJECT_DIR / "src"),
 )
 print(result.stdout)
@@ -1251,7 +1251,7 @@ một hằng số dùng chung cho cả hai nhánh.
 """)
 
 code(r"""
-r = subprocess.run([sys.executable, str(PROJECT_DIR / "tests" / "test_chatbot.py")],
+r = subprocess.run([sys.executable, "-X", "utf8", str(PROJECT_DIR / "tests" / "test_chatbot.py")],
                    capture_output=True, text=True, encoding="utf-8")
 print(r.stdout[-1900:])
 """)
@@ -1691,7 +1691,7 @@ trên TEST). Chi tiết: `docs/11-cai-tien-tu-labs.md`, Phụ lục I của báo
 | 10 / RASA 3 | Gợi ý **bài tương tự** (recommend) | **Giữ** — intent `bai_tuong_tu` |
 | 01 + 09 | Chọn bài theo **số thứ tự** ("tóm tắt bài thứ hai") | **Giữ** |
 | RASA 1 | Bảng **đồng nghĩa** viết tay | **Bỏ** — không tăng câu trả lời đúng (kết quả âm) |
-| 10 | Precision@k với nhãn chấm tay 0/1/2 | Bảng đã sinh, **chưa chấm** |
+| 10 | Precision@k với nhãn chấm tay 0/1/2 | **P@1 = 30/30** — nhãn URL chấm oan 2/30 câu |
 | 08 | CNN / LSTM | Không làm — 176 câu mẫu intent quá ít |
 
 ## K2.1. Intent: n-gram ký tự + Logistic Regression
@@ -1798,15 +1798,19 @@ lại *mô tả* lại sự việc, đồng nghĩa từng từ không cứu đư
 ## K2.4. Đánh giá bằng nhãn chấm tay (Lab 10)
 
 Nhãn vàng theo URL cũ dần khi kho lớn lên. `tools/relevance_eval.py make` sinh
-bảng top-5 cho 30 câu TEST; bài trùng nhãn vàng điền sẵn 2, phần còn lại **để
-trống cho người chấm** — không suy nhãn từ cosine.
+bảng top-5 cho 30 câu TEST; bài trùng nhãn vàng điền sẵn 2, **120 dòng còn lại do
+sinh viên chấm tay** (0 = khác chuyện, 1 = cùng sự việc nhưng không trả lời thẳng,
+2 = trả lời được), kèm lý do cho từng dòng — không suy nhãn từ cosine.
 """)
 
 code(r"""
-pool = pd.read_csv(DATA_DIR / "eval" / "relevance_pool.csv", encoding="utf-8-sig")
-blank = pool["relevance_0_1_2"].isna().sum()
-print(f"{pool['qid'].nunique()} câu hỏi x top-5 = {len(pool)} dòng; điền sẵn {len(pool) - blank}, còn {blank} dòng chờ chấm tay")
-pool[["query", "rank", "title", "cosine", "is_gold_url", "relevance_0_1_2"]].head(10)
+graded = pd.read_csv(DATA_DIR / "eval" / "relevance_graded.csv", encoding="utf-8-sig")
+print(f"{graded['qid'].nunique()} câu hỏi x top-5 = {len(graded)} dòng, sinh viên chấm tay đủ cả {len(graded)} dòng")
+print()
+print(subprocess.run([sys.executable, "-X", "utf8", str(PROJECT_DIR / "tools" / "relevance_eval.py"), "score"],
+                     capture_output=True, text=True, encoding="utf-8").stdout)
+# Những bài người chấm thấy liên quan nhưng KHÔNG nằm trong nhãn vàng theo URL
+graded[(graded.is_gold_url == 0) & (graded.relevance_0_1_2 > 0)][["query", "rank", "title", "relevance_0_1_2", "reason"]]
 """)
 
 # ---------------------------------------------------------------- PART L ----
