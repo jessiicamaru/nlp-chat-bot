@@ -60,11 +60,12 @@ from config import (
     CORPUS_RAW_PATH,
     INTENT_THRESHOLD,
     INTENTS_PATH,
+    ORDINAL_ACTION_WORDS,
     RANDOM_SEED,
     RETRIEVAL_THRESHOLD,
     TOP_K,
 )
-from dialogue import DialogueState, Turn
+from dialogue import DialogueState, Turn, parse_ordinal
 from entities import extract, expand_query
 from preprocess import has_diacritics, strip_accents, tokenize
 from intent_classifier import IntentClassifier
@@ -215,7 +216,13 @@ class NewsChatbot:
         tag, confidence = self.classifier.predict(user_text)
         action = self.classifier.get_action(tag) if tag else "retrieve"
 
-        if tag and confidence >= self.intent_threshold and action != "retrieve":
+        # [2b] "tóm tắt bài thứ hai", "link bài số 3": chọn một bài trong danh
+        # sách vừa hiện. Chạy TRƯỚC định tuyến thường vì "thứ hai" / "số 3" sẽ
+        # làm truy hồi đi tìm nhầm chủ đề.
+        ordinal_reply = self._handle_ordinal(user_text, info)
+        if ordinal_reply is not None:
+            reply = ordinal_reply
+        elif tag and confidence >= self.intent_threshold and action != "retrieve":
             reply = self._handle_action(action, tag, user_text, info)
             reply.intent, reply.confidence = tag, confidence
         else:
@@ -382,10 +389,54 @@ class NewsChatbot:
                 text="Mình chưa nhắc tới bài nào trong phiên này. Bạn thử hỏi một chủ đề trước nhé.",
                 route="intent",
             )
+        if self.state.focus is not None:
+            # Người dùng đã chọn một bài theo số thứ tự -> chỉ đưa link bài đó.
+            doc = self.state.current_doc
+            return BotReply(text=f"Nguồn bài **{doc.title}**:\n{doc.url}", route="intent", results=[doc])
         lines = ["Nguồn các bài mình vừa nhắc tới:"]
         for i, r in enumerate(self.state.last_results, 1):
             lines.append(f"{i}. {r.title}\n   {r.url}")
         return BotReply(text="\n".join(lines), route="intent", results=self.state.last_results)
+
+    # -- tham chiếu theo số thứ tự ("bài thứ hai") -----------------------------
+    _ORDINAL_ACTIONS = ("summarize", "source", "recommend")
+
+    def _handle_ordinal(self, user_text: str, info) -> BotReply | None:
+        """Trả lời câu chọn bài theo số thứ tự, hoặc None nếu câu không phải loại đó.
+
+        Ba điều kiện để coi là chọn bài trong danh sách:
+          1. câu có cụm số thứ tự (dialogue.parse_ordinal);
+          2. phiên này đã hiện ít nhất một bài;
+          3. bỏ cụm đó đi, câu KHÔNG còn chủ đề riêng — "tin thứ hai tuần này
+             có gì" còn "tuần" nên vẫn là câu hỏi tin tức bình thường.
+        Việc làm với bài đã chọn (tóm tắt / link / bài tương tự) lấy từ intent
+        của PHẦN CÒN LẠI; không rõ thì mặc định tóm tắt — tức "mở" bài đó ra.
+        """
+        found = parse_ordinal(user_text)
+        if found is None or not self.state.last_results:
+            return None
+        k, (start, end) = found
+        rest = re.sub(r"\s+", " ", user_text[:start] + " " + user_text[end:]).strip()
+        if rest and self._has_topic_beyond_category(
+                rest, "", extra=ORDINAL_ACTION_WORDS | RECOMMEND_WORDS):
+            return None
+
+        n = len(self.state.last_results)
+        if self.state.pick(k) is None:
+            return BotReply(
+                text=f"Mình mới nhắc tới {n} bài thôi — bạn chọn số từ 1 đến {n} nhé.\n"
+                     + "\n".join(f"{i}. {r.title}" for i, r in enumerate(self.state.last_results, 1)),
+                route="intent", intent="chon_bai_theo_so",
+            )
+
+        tag, conf = self.classifier.predict(rest) if rest else ("", 0.0)
+        action = self.classifier.get_action(tag) if tag else ""
+        if not (conf >= self.intent_threshold and action in self._ORDINAL_ACTIONS):
+            action = "summarize"
+        reply = self._handle_action(action, tag, rest, info)
+        reply.intent = tag if action != "summarize" or tag == "tom_tat_bai" else "chon_bai_theo_so"
+        reply.confidence = conf
+        return reply
 
     # -- gợi ý bài tương tự (Lab 10 recommend, RASA 3) ------------------------
     _RECOMMEND_PHRASES = sorted((w.replace("_", " ") for w in RECOMMEND_WORDS), key=len, reverse=True)

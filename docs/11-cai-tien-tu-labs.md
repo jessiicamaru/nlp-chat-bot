@@ -170,7 +170,31 @@ bị tính là sai (README, hạn chế #12). `tools/relevance_eval.py`:
 
 Bảng đã sinh; **chưa chấm** — việc này phải do người đọc bài làm.
 
-## 6. Những gì KHÔNG làm, và vì sao
+## 6. Chọn bài theo số thứ tự (Lab 01 Regex + Lab 09 trạng thái hội thoại)
+
+Bot hay trả về DANH SÁCH (bài liên quan, tin theo chuyên mục, 3 bài tương tự),
+nhưng trước đây "bài đó" luôn là bài đầu tiên — "tóm tắt bài thứ hai" bị hiểu sai
+(README, hạn chế #5). Giờ:
+
+- `dialogue.parse_ordinal` — Regex trên bản bỏ dấu: "bài thứ hai", "tin số 3",
+  "bài đầu tiên", "bài cuối", "số 2"; gõ không dấu cũng nhận. **Không** nhận
+  "thứ 2" đứng một mình vì đó thường là ngày trong tuần.
+- `DialogueState.pick(k)` / `focus` — đánh dấu bài đã chọn, KHÔNG sắp lại danh
+  sách, nên hỏi tiếp "bài thứ ba" vẫn đúng bài thứ ba ban đầu. Danh sách mới thì
+  bỏ lựa chọn cũ.
+- `NewsChatbot._handle_ordinal` chạy trước định tuyến thường, chỉ khi (1) có cụm
+  số thứ tự, (2) phiên đã hiện ít nhất một bài, (3) bỏ cụm đó đi câu không còn
+  chủ đề riêng — "tin thứ hai tuần này có gì" còn "tuần" nên vẫn là câu hỏi thường.
+  Việc làm với bài đã chọn (tóm tắt / link / bài tương tự) lấy từ intent của phần
+  còn lại; không rõ thì mặc định mở (tóm tắt) bài đó. Số vượt danh sách -> bot
+  liệt kê lại và nhắc chọn từ 1 đến N.
+- Sau khi chọn, "cho mình link" chỉ đưa link bài đã chọn.
+
+4 kiểm thử hồi quy mới (34/34 đạt). Đánh giá đầu-cuối không đổi theo thiết kế: mỗi
+câu test chạy trên hội thoại mới, chưa có danh sách nào nên nhánh này không chạy;
+`tools/stress_test.py` (136 câu) cho kết quả giống hệt trước và sau thay đổi.
+
+## 7. Những gì KHÔNG làm, và vì sao
 
 - **CNN / LSTM (Lab 08):** intent chỉ có 176 câu mẫu cho 15 lớp — mạng nơ-ron sẽ
   học thuộc. Lab 08 chính nó cho thấy CNN chỉ ngang TF-IDF + SVM trên 400 bài.

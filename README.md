@@ -109,7 +109,7 @@ python src/api.py
 
 # Kiểm thử và đánh giá
 python tests/test_vectorizer.py     # đối chiếu TF-IDF / n-gram ký tự / Logistic Regression với sklearn + BM25
-python tests/test_chatbot.py        # 30 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
+python tests/test_chatbot.py        # 34 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
 python tests/test_rag.py            # 29 kiểm thử lớp RAG, không cần GPU
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec tự cài đặt (kiểm tra gradient)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST (Recall@k, MRR, F1, KTC 95%)
@@ -148,6 +148,7 @@ python tools/rebuild_index.py       # dựng lại index + kiểm tra khói sau 
 | Xem tin theo chuyên mục | `tin công nghệ mới nhất` |
 | Tìm trong một chuyên mục | `tin sức khỏe về ăn chuối` |
 | Tóm tắt bài vừa xem | `tóm tắt bài đó` |
+| **Chọn bài trong danh sách theo số thứ tự** | `tóm tắt bài thứ hai`, `link bài số 3`, `bai cuoi`, `còn bài nào giống bài thứ hai không` |
 | Lấy link bài gốc | `cho mình link` |
 | Thống kê kho dữ liệu | `có bao nhiêu bài báo` |
 | Liệt kê chuyên mục | `có những chuyên mục nào` |
@@ -270,7 +271,7 @@ final-project/
 │   ├── 09-cai-thien-mo-hinh.md          # năm "đòn bẩy" cải thiện + ba ca sửa thật
 │   └── 10-word2vec-lab05.md             # Lab 05: có nên đưa Word2Vec vào bot? (không)
 ├── tests/test_vectorizer.py         # TF-IDF vs sklearn, BM25 vs tham chiếu
-├── tests/test_chatbot.py            # 30 kiểm thử hồi quy
+├── tests/test_chatbot.py            # 34 kiểm thử hồi quy
 ├── tests/test_rag.py                # 29 kiểm thử RAG (không cần GPU)
 ├── tests/test_word2vec.py           # 12 kiểm thử Word2Vec (gradient, kho đồ chơi)
 ├── tools/build_eval_sets.py         # sinh tập dev/test
@@ -365,7 +366,7 @@ TF-IDF (kiểm định dấu có cặp trên dev: 3 thắng / 3 thua / 106 hòa,
 Nguyên nhân có kiểm chứng: độ bão hòa tf của BM25 triệt tiêu mẹo lặp tiêu đề để
 tăng trọng số — MRR của BM25 tăng đều khi giảm bão hòa (tăng k1).
 
-**10. Kiểm thử hồi quy.** 30 test, mỗi cái ứng với một lỗi thật từng làm bot trả
+**10. Kiểm thử hồi quy.** 34 test, mỗi cái ứng với một lỗi thật từng làm bot trả
 lời sai mà không báo lỗi. Chúng đã bắt được hai lỗi thiết kế ngay lần chạy đầu.
 
 **11. Đã kiểm chứng vì sao KHÔNG sinh văn bản.** `src/generator.py` cài đặt
@@ -393,7 +394,10 @@ chép nguyên văn). Lựa chọn kiến trúc dựa trên số liệu, không p
    crawl + dựng lại index hằng ngày ([docs/08](docs/08-runbook-cap-nhat-du-lieu.md)),
    nhưng bot vẫn không tự biết dữ liệu của mình cũ tới đâu.
 4. **Hai intent chồng lấn** (`huong_dan` / `liet_ke_chuyen_muc`) vẫn nhầm lẫn.
-5. **Tham chiếu chỉ neo vào lượt gần nhất** — "bài thứ hai ấy" chưa giải được.
+5. **Tham chiếu chỉ neo vào lượt gần nhất** — đã chọn được bài theo số thứ tự
+   trong danh sách vừa hiện ("tóm tắt bài thứ hai", docs/11 mục 6), nhưng chưa
+   quay lại được danh sách của các lượt TRƯỚC đó, và chưa hiểu tham chiếu theo
+   nội dung ("bài về iPhone ấy").
 6. **Không phát hiện mâu thuẫn giữa các bài** — xếp hạng theo độ mới chỉ *giảm
    nhẹ* vấn đề: nếu bài cũ liên quan **vượt trội** thì nó vẫn thắng. Bot không
    hiểu bài B phủ định bài A.

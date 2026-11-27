@@ -15,15 +15,73 @@ mỗi câu bị xử lý độc lập và đoạn hội thoại sau sẽ hỏng:
 Đây là dạng đơn giản nhất của **anaphora resolution** (giải tham chiếu):
 không phân tích cú pháp, chỉ neo vào lượt hội thoại gần nhất. Đủ dùng cho
 phạm vi đồ án và giới hạn của nó được ghi rõ ở phần Error Analysis.
+
+Tham chiếu theo SỐ THỨ TỰ ("tóm tắt bài thứ hai", "link bài số 3", "bài cuối")
+chọn một bài trong danh sách vừa hiện — xem `parse_ordinal` và `focus`. Giống
+một slot (Lab 09 / RASA): giá trị lấy từ câu người dùng bằng Regex (Lab 01),
+ý nghĩa lấy từ trạng thái hội thoại.
 """
 
 from __future__ import annotations
 
+import re
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime
 
 from config import HISTORY_MAXLEN
+from preprocess import normalize_basic, strip_accents
+
+# ---------------------------------------------------------------------------
+# Số thứ tự trong câu: "bài thứ hai", "tin số 3", "bài đầu tiên", "bài cuối"
+# ---------------------------------------------------------------------------
+# So khớp trên bản ĐÃ BỎ DẤU, nên câu gõ không dấu ("bai thu hai") cũng nhận.
+# Bỏ dấu tiếng Việt giữ nguyên số ký tự (mỗi chữ có dấu -> đúng một chữ), nhờ
+# vậy vị trí khớp trên bản bỏ dấu cắt được đúng cụm đó khỏi câu gốc.
+_NUMBER_WORDS = {
+    "nhat": 1, "mot": 1, "hai": 2, "ba": 3, "bon": 4, "tu": 4, "nam": 5,
+    "sau": 6, "bay": 7, "tam": 8, "chin": 9, "muoi": 10,
+}
+_NUM = r"(\d{1,2}|" + "|".join(_NUMBER_WORDS) + r")"
+_NOUN = r"(?:bai|tin|cai|muc|link|ban)"
+_ORDINAL_PATTERNS = [
+    re.compile(rf"(?<!\w){_NOUN}\s+(?:thu|so)\s+{_NUM}(?!\w)"),            # bài thứ hai / tin số 3
+    re.compile(rf"(?<!\w){_NOUN}\s+(dau tien|cuoi cung|dau|cuoi)(?!\w)"),  # bài đầu tiên / bài cuối
+    re.compile(r"(?<!\w)so\s+(\d{1,2})(?!\w)"),       # "tóm tắt số 2" — không nhận "thứ 2" (ngày trong tuần)
+]
+
+
+def parse_ordinal(text: str) -> tuple[int, tuple[int, int]] | None:
+    """(vị trí 1-based — hoặc -1 nghĩa là "cuối", (đầu, cuối) của cụm khớp), hoặc None.
+
+        parse_ordinal("tóm tắt bài thứ hai")  -> (2, (8, 18))
+        parse_ordinal("bai cuoi noi gi")      -> (-1, (0, 7))
+        parse_ordinal("tin về đảo hải nam")   -> None
+
+    Chỉ nhận diện CỤM chữ; câu có đang thật sự nói về danh sách hay không (hay
+    "thứ hai" là ngày trong tuần) do chatbot quyết định dựa trên trạng thái.
+    """
+    s = normalize_basic(text).lower()
+    folded = strip_accents(s)
+    if len(folded) != len(s):           # phòng xa: không cắt được vị trí an toàn
+        return None
+    for pat in _ORDINAL_PATTERNS:
+        m = pat.search(folded)
+        if not m:
+            continue
+        word = m.group(1)
+        if word.isdigit():
+            k = int(word)
+        elif word in ("dau", "dau tien"):
+            k = 1
+        elif word in ("cuoi", "cuoi cung"):
+            k = -1
+        else:
+            k = _NUMBER_WORDS[word]
+        if k == 0:
+            continue
+        return k, m.span()
+    return None
 
 
 @dataclass
@@ -47,6 +105,7 @@ class DialogueState:
         self.last_category: str | None = None
         self.last_query: str | None = None
         self.fallback_streak: int = 0      # số lần fallback liên tiếp
+        self.focus: int | None = None      # chỉ số bài người dùng vừa chọn theo số thứ tự
 
     # -- cập nhật ------------------------------------------------------------
     def add_turn(self, turn: Turn) -> None:
@@ -64,8 +123,22 @@ class DialogueState:
         """
         if results:
             self.last_results = results
+            self.focus = None              # danh sách mới -> bỏ lựa chọn cũ
             if query:
                 self.last_query = query
+
+    def pick(self, k: int) -> int | None:
+        """Chọn bài thứ k (1-based, -1 = bài cuối) trong danh sách vừa hiện.
+
+        Trả chỉ số 0-based, hoặc None nếu k nằm ngoài danh sách. Danh sách KHÔNG
+        bị sắp lại, nên hỏi tiếp "bài thứ ba" vẫn đúng bài thứ ba ban đầu.
+        """
+        n = len(self.last_results)
+        idx = n - 1 if k == -1 else k - 1
+        if not 0 <= idx < n:
+            return None
+        self.focus = idx
+        return idx
 
     def remember_category(self, category: str | None) -> None:
         if category:
@@ -74,8 +147,12 @@ class DialogueState:
     # -- truy vấn ------------------------------------------------------------
     @property
     def current_doc(self):
-        """Bài báo đang được nhắc tới, hoặc None."""
-        return self.last_results[0] if self.last_results else None
+        """Bài báo đang được nhắc tới: bài vừa chọn theo số thứ tự, nếu không thì bài đầu."""
+        if not self.last_results:
+            return None
+        if self.focus is not None and self.focus < len(self.last_results):
+            return self.last_results[self.focus]
+        return self.last_results[0]
 
     def needs_help_nudge(self) -> bool:
         """Fallback 2 lần liên tiếp -> chủ động gợi ý cách dùng."""
@@ -94,3 +171,4 @@ class DialogueState:
         self.last_category = None
         self.last_query = None
         self.fallback_streak = 0
+        self.focus = None

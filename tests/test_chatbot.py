@@ -344,6 +344,57 @@ def similar_khop_cosine_va_bo_chinh_no():
 
 
 # ---------------------------------------------------------------------------
+# Tham chiếu theo số thứ tự ("tóm tắt bài thứ hai")
+# ---------------------------------------------------------------------------
+@test
+def nhan_dien_so_thu_tu():
+    from dialogue import parse_ordinal
+    cases = {
+        "tóm tắt bài thứ hai": 2, "bai thu hai": 2, "cho link bài số 3": 3,
+        "bài đầu tiên": 1, "bai cuoi noi gi": -1, "tin thứ ba": 3, "tóm tắt số 2": 2,
+        "tin về đảo hải nam": None, "thứ 2 có tin gì": None, "bài thứ 0": None,
+    }
+    for q, k in cases.items():
+        got = parse_ordinal(q)
+        assert (got[0] if got else None) == k, (q, got)
+
+
+@test
+def chon_bai_theo_so_trong_danh_sach():
+    """Lỗi cũ (hạn chế #5): "bài thứ hai" luôn bị hiểu là bài ĐẦU của danh sách."""
+    b = bot()
+    lst = b.respond("tin công nghệ mới nhất").results
+    assert len(lst) >= 3, len(lst)
+    r = b.respond("tóm tắt bài thứ hai")
+    assert [x.url for x in r.results] == [lst[1].url], r.text[:80]
+    link = b.respond("cho mình link")                      # link của bài vừa chọn, không phải cả danh sách
+    assert lst[1].url in link.text and lst[0].url not in link.text
+    assert b.respond("bai cuoi").results[0].url == lst[-1].url
+    assert b.respond("link bài số 1").results[0].url == lst[0].url
+    r = b.respond("tóm tắt bài số 9")
+    assert not r.results and f"từ 1 đến {len(lst)}" in r.text
+
+
+@test
+def goi_y_tuong_tu_cho_bai_thu_hai():
+    b = bot()
+    lst = b.respond("tin công nghệ mới nhất").results
+    r = b.respond("còn bài nào giống bài thứ hai không")
+    assert r.intent == "bai_tuong_tu" and r.results, r.text[:80]
+    assert lst[1].title in r.text and all(x.url != lst[1].url for x in r.results)
+
+
+@test
+def thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai():
+    """"tin thứ hai tuần này" — "thứ hai" là ngày, câu vẫn đi đường thường."""
+    b = bot()
+    lst = b.respond("tin công nghệ mới nhất").results
+    r = b.respond("tin thứ hai tuần này có gì")
+    assert r.intent != "chon_bai_theo_so"
+    assert [x.url for x in r.results] != [lst[1].url]
+
+
+# ---------------------------------------------------------------------------
 def main() -> int:
     passed, failed = 0, 0
     print("=" * 70)

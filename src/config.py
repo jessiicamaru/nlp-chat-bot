@@ -277,6 +277,18 @@ RECOMMEND_WORDS = {
 SYNONYMS_ENABLED = False
 
 
+# ---------------------------------------- THAM CHIẾU THEO SỐ THỨ TỰ (Lab 09) --
+# "tóm tắt bài thứ hai", "cho link bài số 3": bỏ cụm số thứ tự đi mà câu chỉ còn
+# các từ dưới đây (+ từ khung câu hỏi, từ gợi ý tương tự) -> câu đang nói về
+# DANH SÁCH vừa hiện, không phải chủ đề mới. Còn từ khác ("tin thứ hai tuần này
+# có gì") -> coi như câu hỏi bình thường, "thứ hai" có thể là ngày trong tuần.
+ORDINAL_ACTION_WORDS = {
+    "tóm_tắt", "tóm", "tắt", "rút_gọn", "link", "nguồn", "url", "đường_dẫn",
+    "đọc", "mở", "nói", "về", "chi_tiết", "nội_dung", "kể", "giúp", "rõ", "hơn",
+    "đại_ý", "ý", "chính", "summary",
+}
+
+
 # ----------------------------------------------------------- CÁCH XẾP HẠNG --
 # "tfidf" : xếp hạng bằng cosine TF-IDF (như ban đầu)
 # "bm25"  : xếp hạng bằng Okapi BM25 tự cài đặt (vectorizer.bm25_*)
