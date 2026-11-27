@@ -47,8 +47,11 @@ from config import (
     FUZZY_ENABLED,
     FUZZY_THRESHOLD,
     INDEX_CACHE_PATH,
+    ORTHOGRAPHY_ENABLED,
     RANKING_METHOD,
     RETRIEVAL_THRESHOLD,
+    SEMANTIC_ENABLED,
+    SEMANTIC_THRESHOLD,
     SIMILAR_MIN_SCORE,
     SYNONYMS_ENABLED,
     SYNONYMS_PATH,
@@ -109,8 +112,9 @@ class RetrievalResult:
     matched_terms: list[tuple[str, float]] = field(default_factory=list)
     published_date: object = None        # datetime.date | None
     base_score: float = 0.0              # điểm cosine TRƯỚC khi nhân độ mới
-    match: str = "exact"                 # "exact" (mức từ) | "fuzzy" (dự phòng gõ sai)
+    match: str = "exact"                 # "exact" | "fuzzy" (gõ sai) | "semantic" (theo nghĩa) | "similar"
     fuzzy_score: float = 0.0             # cosine từ + cosine n-gram ký tự, chỉ khi fuzzy
+    semantic_score: float = 0.0          # cosine sentence embedding, chỉ khi semantic
 
     @property
     def published_str(self) -> str:
@@ -149,6 +153,7 @@ class NewsRetriever:
         fuzzy_threshold: float | None = FUZZY_THRESHOLD if FUZZY_ENABLED else None,
         glue_compounds: bool = True,
         use_synonyms: bool = SYNONYMS_ENABLED,
+        semantic_threshold: float | None = SEMANTIC_THRESHOLD if SEMANTIC_ENABLED else None,
     ):
         if ranking not in ("tfidf", "bm25"):
             raise ValueError(f"ranking phai la 'tfidf' hoac 'bm25', nhan duoc {ranking!r}")
@@ -163,6 +168,10 @@ class NewsRetriever:
         # Mở rộng câu hỏi bằng bảng đồng nghĩa viết tay (docs/11). Chỉ áp lúc
         # tìm kiếm, không đụng tới index -> không cần dựng lại cache.
         self.synonyms = load_synonyms() if use_synonyms else []
+        # Đường dự phòng THEO NGHĨA (src/semantic.py). None = tắt. Nạp lười ở lần
+        # dùng đầu tiên, để bot không bật thì không bao giờ import mô hình.
+        self.semantic_threshold = semantic_threshold
+        self._semantic = None
 
         # Chỉ mục thứ ba: n-gram ký tự của TIÊU ĐỀ đã bỏ dấu (xem config.FUZZY_*).
         self.char_vectorizer = TfidfVectorizer(ngram_range=(1, 1), sublinear_tf=True)
@@ -273,6 +282,7 @@ class NewsRetriever:
             "desc_weight": DESC_WEIGHT,
             "config": CONFIG_RETRIEVAL,
             "fuzzy_index": {"field": "title", "char_n": FUZZY_CHAR_N},
+            "orthography": ORTHOGRAPHY_ENABLED,   # chuẩn hóa chính tả đổi token của kho
         }
         h.update(json.dumps(params, sort_keys=True, ensure_ascii=False).encode())
         return h.hexdigest()
@@ -550,19 +560,48 @@ class NewsRetriever:
             order = np.argsort(-scored.scores, kind="stable")[:top_k]
             results = [self._make_result(int(i), query, scored.scores[i], scored.base[i], scored)
                        for i in order if float(scored.base[i]) >= threshold]
-        if results or not threshold or self.fuzzy_threshold is None:
+        if results or not threshold:
             return results
 
         # Đường chính từ chối -> thử dự phòng gõ sai (docs/09).
-        accept, scores = self._score_fuzzy(query, scored)
-        order = np.argsort(-scores, kind="stable")[:top_k]
+        if self.fuzzy_threshold is not None:
+            accept, scores = self._score_fuzzy(query, scored)
+            order = np.argsort(-scores, kind="stable")[:top_k]
+            for i in order:
+                if float(accept[i]) < self.fuzzy_threshold:
+                    continue
+                res = self._make_result(int(i), query, scores[i], scored.base[i], scored)
+                res.match, res.fuzzy_score = "fuzzy", float(accept[i])
+                results.append(res)
+        if results or self.semantic_threshold is None:
+            return results
+
+        # Vẫn từ chối -> thử dự phòng THEO NGHĨA (tùy chọn, docs/12).
+        sem = self.semantic_scores(query, category)
+        if sem is None:
+            return results
+        order = np.argsort(-sem, kind="stable")[:top_k]
         for i in order:
-            if float(accept[i]) < self.fuzzy_threshold:
+            if float(sem[i]) < self.semantic_threshold:
                 continue
-            res = self._make_result(int(i), query, scores[i], scored.base[i], scored)
-            res.match, res.fuzzy_score = "fuzzy", float(accept[i])
+            res = self._make_result(int(i), query, sem[i], scored.base[i], scored)
+            res.match, res.semantic_score = "semantic", float(sem[i])
             results.append(res)
         return results
+
+    def semantic_scores(self, query: str, category: str | None = None) -> np.ndarray | None:
+        """Cosine embedding câu hỏi - mọi bài, hoặc None nếu lớp theo nghĩa không dùng được."""
+        if self._semantic is None:
+            try:
+                from semantic import SemanticIndex, SemanticUnavailable
+                self._semantic = SemanticIndex().fit(self.df)
+            except Exception as exc:        # thiếu thư viện / mô hình: tắt lớp này, bot chạy tiếp
+                print(f"[semantic] tắt tìm theo nghĩa: {exc}")
+                self.semantic_threshold = None
+                return None
+        sem = self._semantic.scores(query)
+        mask = self._category_mask(category)
+        return np.where(mask, sem, 0.0) if mask is not None else sem
 
     # -- độ mới ----------------------------------------------------------------
     def _apply_freshness(self, rank_scores: np.ndarray) -> np.ndarray:

@@ -133,10 +133,12 @@ def main() -> int:
     ap.add_argument("--ask", type=str, default=None, help="hỏi một câu rồi thoát")
     ap.add_argument("--explain", type=str, default=None, help="giải thích một câu rồi thoát")
     ap.add_argument("--corpus", type=str, default=None, help="đường dẫn corpus CSV khác")
+    ap.add_argument("--semantic", action="store_true",
+                    help="bật lớp tìm theo nghĩa (sentence embedding, cần sentence-transformers; docs/12)")
     args = ap.parse_args()
 
     print("Đang nạp dữ liệu và huấn luyện mô hình...", file=sys.stderr)
-    bot = build_default_bot(corpus_path=args.corpus)
+    bot = build_default_bot(corpus_path=args.corpus, semantic=args.semantic)
 
     if args.explain:
         print_explain(bot, args.explain)

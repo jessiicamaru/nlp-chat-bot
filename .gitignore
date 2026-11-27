@@ -2,6 +2,7 @@
 local/
 models/*.pkl
 models/*.joblib
+models/*.npy
 __pycache__/
 *.pyc
 .ipynb_checkpoints/

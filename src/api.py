@@ -19,6 +19,7 @@ người này không lấy nhầm bài của người kia.
 
 from __future__ import annotations
 
+import os
 import sys
 import uuid
 from pathlib import Path
@@ -56,7 +57,8 @@ class ExplainRequest(BaseModel):
 def load_model() -> None:
     global bot
     print("Đang nạp corpus và huấn luyện mô hình...", file=sys.stderr)
-    bot = build_default_bot()
+    # SEMANTIC=1 python src/api.py -> bật lớp tìm theo nghĩa (docs/12)
+    bot = build_default_bot(semantic=os.environ.get("SEMANTIC") == "1")
     s = bot.retriever.stats()
     print(f"Sẵn sàng: {s['n_documents']} bài, {s['vocabulary_size']:,} term", file=sys.stderr)
 

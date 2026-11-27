@@ -27,3 +27,9 @@ matplotlib>=3.8
 # Lớp RAG tùy chọn (docs/07) — CHỈ cài trên Google Colab, notebook
 # notebooks/RAG_PhoGPT_Colab.ipynb tự cài: llama-cpp-python, huggingface_hub.
 # Không cần cho chatbot lõi.
+
+# Lớp TÌM THEO NGHĨA tùy chọn (docs/12, `python src/cli.py --semantic`) — KHÔNG cần
+# cho chatbot lõi. Cài khi muốn bật:
+#   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#   pip install sentence-transformers
+# Lần chạy đầu tải mô hình paraphrase-multilingual-MiniLM-L12-v2 (~470 MB).
