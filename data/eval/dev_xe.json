@@ -1,0 +1,69 @@
+{
+ "meta": {
+  "split": "dev_xe",
+  "purpose": "câu hỏi về xe cho mục Xe (docs/12 mục 6)"
+ },
+ "retrieval": [
+  {
+   "query": "đi xe máy tạt đầu ô tô bị húc thì ai sai",
+   "gold_urls": [
+    "https://vnexpress.net/nguoi-di-xe-may-bi-huc-nga-khi-tat-dau-oto-ai-sai-5149424.html"
+   ],
+   "gold_titles": [
+    "Người đi xe máy bị húc ngã khi tạt đầu ôtô - ai sai?"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "đề cử ô tô của năm phân khúc MPV cỡ nhỏ",
+   "gold_urls": [
+    "https://vnexpress.net/cac-de-cu-oto-cua-nam-2026-phan-khuc-mpv-co-nho-5148423.html"
+   ],
+   "gold_titles": [
+    "Các đề cử Ôtô của năm 2026 phân khúc MPV cỡ nhỏ"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "người giao hàng bị ô tô húc từ phía sau",
+   "gold_urls": [
+    "https://vnexpress.net/nguoi-giao-hang-thoat-chet-khi-oto-huc-tu-phia-sau-nhu-troi-giang-5147576.html"
+   ],
+   "gold_titles": [
+    "Người giao hàng thoát chết khi ôtô húc từ phía sau như trời giáng"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "xe đầu kéo lùi tông ô tô và xe máy",
+   "gold_urls": [
+    "https://vnexpress.net/xe-dau-keo-lui-nhu-bay-tong-lien-tiep-oto-xe-may-5146638.html"
+   ],
+   "gold_titles": [
+    "Xe đầu kéo lùi như bay tông liên tiếp ôtô, xe máy"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "xe máy ngã hàng loạt khi xe buýt dừng đón khách",
+   "gold_urls": [
+    "https://vnexpress.net/hang-loat-xe-may-nga-khi-xe-buyt-dung-don-khach-5149465.html"
+   ],
+   "gold_titles": [
+    "Hàng loạt xe máy ngã khi xe buýt dừng đón khách"
+   ],
+   "style": "đối chứng"
+  },
+  {
+   "query": "Yamaha Exciter độ ở Hà Nội",
+   "gold_urls": [
+    "https://vnexpress.net/yamaha-exciter-do-hang-tram-trieu-tai-ha-noi-3652059.html"
+   ],
+   "gold_titles": [
+    "Yamaha Exciter độ hàng trăm triệu tại Hà Nội"
+   ],
+   "style": "đối chứng"
+  }
+ ],
+ "out_of_scope": []
+}

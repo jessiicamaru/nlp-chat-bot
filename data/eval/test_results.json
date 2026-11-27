@@ -1,11 +1,11 @@
 {
  "intent_accuracy": [
-  21,
+  18,
   26
  ],
- "intent_macro_f1": 0.9151515151515152,
+ "intent_macro_f1": 0.7393939393939394,
  "intent_safety": [
-  142,
+  148,
   152
  ],
  "intent_dummy_accuracy": [
@@ -14,121 +14,121 @@
  ],
  "intent_before_after": {
   "before": 16,
-  "after": 21,
-  "fixed": 5,
+  "after": 18,
+  "fixed": 2,
   "new_errors": 0,
-  "still_wrong": 5,
+  "still_wrong": 8,
   "safety_before": 142,
-  "safety_after": 142
+  "safety_after": 148
  },
  "recall_at_1": [
-  112,
+  107,
   122
  ],
  "recall_at_3": [
-  116,
+  115,
   122
  ],
- "mrr": 0.9400500910746812,
+ "mrr": 0.9158665105386417,
  "by_style": {
   "có dấu": {
-   "r1": 80,
+   "r1": 78,
    "n": 86,
-   "mrr": 0.95187338501292
+   "mrr": 0.9348006644518272
   },
   "teencode": {
-   "r1": 12,
+   "r1": 11,
    "n": 14,
-   "mrr": 0.8660714285714286
+   "mrr": 0.8316326530612245
   },
   "không dấu": {
-   "r1": 20,
+   "r1": 18,
    "n": 22,
-   "mrr": 0.9409090909090909
+   "mrr": 0.8954545454545454
   }
  },
  "oos_blocked": [
-  21,
+  22,
   24
  ],
  "fuzzy": {
   "test (sạch)": {
    "tắt": {
-    "correct": 98,
-    "wrong": 3,
-    "refused": 21,
+    "correct": 97,
+    "wrong": 6,
+    "refused": 19,
     "n": 122
    },
    "bật": {
-    "correct": 107,
-    "wrong": 4,
+    "correct": 104,
+    "wrong": 7,
     "refused": 11,
     "n": 122
    }
   },
   "test_typo (gõ sai)": {
    "tắt": {
-    "correct": 77,
-    "wrong": 7,
-    "refused": 38,
+    "correct": 78,
+    "wrong": 10,
+    "refused": 34,
     "n": 122
    },
    "bật": {
-    "correct": 95,
-    "wrong": 8,
-    "refused": 19,
+    "correct": 92,
+    "wrong": 12,
+    "refused": 18,
     "n": 122
    }
   },
   "ngoài phạm vi": {
    "tắt": {
     "correct": 0,
-    "wrong": 3,
-    "refused": 21,
+    "wrong": 2,
+    "refused": 22,
     "n": 24
    },
    "bật": {
     "correct": 0,
-    "wrong": 3,
-    "refused": 21,
+    "wrong": 2,
+    "refused": 22,
     "n": 24
    }
   }
  },
  "oos_blocked_with_fuzzy": [
-  21,
+  22,
   24
  ],
  "ranking_comparison": {
   "tfidf": {
    "r1": [
-    112,
+    107,
     122
    ],
-   "mrr": 0.9400500910746812
+   "mrr": 0.9158665105386417
   },
   "bm25": {
    "r1": [
-    108,
+    102,
     122
    ],
-   "mrr": 0.9218123861566484
+   "mrr": 0.8897768670309654
   }
  },
  "e2e_answer": [
-  102,
+  100,
   122
  ],
  "e2e_refuse": [
-  16,
+  21,
   24
  ],
  "e2e_typo_answer": [
-  92,
+  89,
   122
  ],
  "e2e_typo_wrong": [
-  9,
+  14,
   122
  ]
 }

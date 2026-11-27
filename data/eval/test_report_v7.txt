@@ -1,0 +1,242 @@
+DEV : 114 truy hồi, 36 ngoài phạm vi, 55 intent
+TEST: 122 truy hồi, 24 ngoài phạm vi, 32 intent
+GÕ SAI: dev_typo 114 câu, test_typo 122 câu
+CORPUS: 748 bài (corpus_raw.csv)
+
+==============================================================================
+PHA 1.1 — DÒ INTENT TRÊN DEV (bộ phân loại x đặc trưng x w_nb x ngưỡng)
+==============================================================================
+accuracy = câu intent cố định được nhận đúng nhãn và vượt ngưỡng
+safety   = câu cần truy hồi / ngoài phạm vi KHÔNG bị trả lời bằng câu soạn sẵn
+Điểm = (accuracy + 2·safety) / 3 — trả lời bừa nặng hơn bỏ lỡ.
+Mỗi dòng: cấu hình tốt nhất (theo điểm) của một cặp bộ phân loại x đặc trưng.
+
+bộ phân loại   đặc trưng      C     w  ngưỡng  accuracy   safety      TB
+------------------------------------------------------------------------
+nb             word           -   1.0    0.25    80.0%    92.5%   88.3%
+nb             char           -   0.4    0.50    88.9%    95.6%   93.4%
+nb             word+char      -   0.8    0.35    93.3%    91.2%   91.9%
+logreg         word         1.0   1.0    0.15    77.8%    86.2%   83.4%
+logreg         word        10.0   0.8    0.50    75.6%    91.9%   86.4%
+logreg         char         1.0   0.6    0.30    93.3%    91.2%   91.9%
+logreg         char        10.0   0.6    0.50    88.9%    95.0%   93.0%
+logreg         word+char    1.0   0.8    0.20    93.3%    85.0%   87.8%
+logreg         word+char   10.0   0.6    0.40    95.6%    89.4%   91.4%
+
+-> chốt INTENT_MODEL='nb', INTENT_FEATURES='char', INTENT_C=None, w_nb=0.4, INTENT_THRESHOLD=0.5  (dev: accuracy 88.9%, safety 95.6%)
+
+==============================================================================
+PHA 1.2 — CÁCH XẾP HẠNG TRÊN DEV: TF-IDF vs BM25 (độ mới tắt)
+==============================================================================
+  cách    k1     b     R@1     MRR
+------------------------------------
+ tfidf     -     -  96.5%   0.969
+  bm25   2.0   0.9  95.6%   0.971
+  bm25   3.0   0.9  95.6%   0.970
+  bm25   3.0   0.5  95.6%   0.969
+  bm25   2.0   0.5  95.6%   0.969
+  bm25   3.0  0.75  95.6%   0.969
+  bm25   2.0  0.75  95.6%   0.969
+   ... (26 cấu hình BM25 khác thấp hơn)
+
+   Xu hướng theo k1 (b=0.9): k1=0.6:0.956  k1=0.9:0.960  k1=1.2:0.962  k1=1.5:0.966  k1=2.0:0.971  k1=3.0:0.970  k1=5.0:0.965  k1=8.0:0.964
+
+   Kiểm định dấu có cặp (dev): BM25 tốt hơn ở 2 câu, kém hơn ở 2 câu, hòa 110 câu -> p = 1.000
+   -> Không có khác biệt có ý nghĩa thống kê: GIỮ TF-IDF (đơn giản hơn).
+
+-> chốt xếp hạng = tfidf  (dev MRR 0.969 so với TF-IDF 0.969)
+
+==============================================================================
+PHA 1.3 — DÒ ĐỘ MỚI TRÊN DEV (mốc tham chiếu x nửa chu kỳ x alpha)
+==============================================================================
+Mục tiêu: MRR cao nhất trên dev, với HAI RÀNG BUỘC CỨNG:
+  (a) ca tin mâu thuẫn trả bài mới
+  (b) vẫn đúng sau khi thêm 1 bài KHÔNG liên quan có ngày đăng ở tương lai
+Ô bảng = MRR dev; '*' = qua (a) và (b), '~' = chỉ qua (a), ' ' = trượt (a)
+
+[mốc = corpus]
+  hl     0.0     0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     0.9     1.0
+   1  0.969   0.969   0.969   0.964   0.964   0.964   0.960   0.954   0.952   0.952   0.952 
+   2  0.969   0.969   0.964   0.964   0.960   0.954   0.952   0.951   0.951   0.950   0.940 
+   3  0.969   0.969   0.964   0.964   0.958   0.951   0.951   0.951   0.950   0.935   0.930 
+   5  0.969   0.969   0.964   0.963   0.953   0.951   0.950   0.946   0.935   0.930   0.921 
+   7  0.969   0.969   0.964   0.958   0.951   0.950   0.946   0.946   0.930   0.921   0.921 
+  14  0.969   0.969   0.963   0.958   0.951   0.946   0.946   0.937   0.930   0.921   0.921 
+  30  0.969   0.969   0.964   0.963   0.952   0.950   0.946   0.946   0.941   0.936   0.930 
+
+[mốc = candidates]
+  hl     0.0     0.1     0.2     0.3     0.4     0.5     0.6     0.7     0.8     0.9     1.0
+   1  0.969   0.960   0.954*  0.935*  0.929   0.929   0.925   0.914   0.900   0.894   0.893 
+   2  0.969   0.960   0.953   0.944*  0.933   0.933   0.927   0.917   0.908   0.906   0.901 
+   3  0.969   0.960   0.953   0.948*  0.941   0.933   0.928   0.922   0.913   0.911   0.911 
+   5  0.969   0.964   0.953   0.947   0.946   0.946   0.941   0.922   0.913   0.911   0.912 
+   7  0.969   0.969   0.953   0.947   0.946   0.946   0.941   0.931   0.922   0.920   0.920 
+  14  0.969   0.969   0.957   0.951   0.946   0.946   0.941   0.931   0.921   0.921   0.919 
+  30  0.969   0.969   0.963   0.962   0.952   0.950   0.946   0.946   0.941   0.936   0.926 
+
+Tham chiếu — độ mới TẮT (alpha=0): R@1 96.5%, MRR 0.969
+   mốc corpus    : 0 cấu hình qua cả hai ràng buộc
+   mốc candidates: 4 cấu hình qua cả hai ràng buộc
+
+-> chốt mốc = candidates, nửa chu kỳ = 1 ngày, alpha = 0.2  (dev: R@1 93.9%, MRR 0.954)
+
+==============================================================================
+PHA 1.4 — DÒ NGƯỠNG TRUY HỒI TRÊN DEV
+==============================================================================
+Trúng bài (n=107): min=0.068 p10=0.130 trung vị=0.209
+Ngoài phạm vi (n=36): trung vị=0.065 p90=0.112 max=0.186
+
+ ngưỡng  trả lời được  chặn đúng      TB
+------------------------------------------
+  0.060       100.0%      41.7%   70.8%
+  0.080        98.1%      58.3%   78.2%
+  0.100        94.4%      75.0%   84.7%
+  0.120        92.5%      94.4%   93.5%
+  0.140        85.0%      94.4%   89.7%
+  0.160        74.8%      94.4%   84.6%
+  0.180        71.0%      97.2%   84.1%
+  0.200        54.2%     100.0%   77.1%
+  0.220        45.8%     100.0%   72.9%
+  0.240        37.4%     100.0%   68.7%
+  0.260        26.2%     100.0%   63.1%
+  0.280        20.6%     100.0%   60.3%
+  0.300        14.0%     100.0%   57.0%
+
+-> chốt RETRIEVAL_THRESHOLD = 0.115  (dev: trả lời được 93.5%, chặn đúng 94.4%)
+
+==============================================================================
+PHA 1.5 — DÒ NGƯỠNG DỰ PHÒNG GÕ SAI TRÊN DEV (+ dev_typo)
+==============================================================================
+Mục tiêu giống PHA 1.4: TB(trả lời ĐÚNG trên câu trong phạm vi, chặn đúng ngoài phạm vi).
+Hòa điểm -> ít câu trả SAI hơn, rồi ngưỡng CAO hơn (dự phòng là tín hiệu yếu hơn).
+Câu trong phạm vi: 228 (dev 114 + dev_typo 114); ngoài phạm vi: 36
+
+ ngưỡng   đúng   sai  từ chối   lọt      TB
+--------------------------------------------
+    tắt    180     9       39     3   85.3%
+   0.30    215    13        0    28   58.3%
+   0.35    215    12        1    22   66.6%
+   0.40    214    11        3    12   80.3%
+   0.45    213    10        5     9   84.2%
+   0.50    211     9        8     7   86.5%
+   0.55    207     9       12     5   88.5%
+   0.60    202     9       17     3   90.1%
+   0.65    197     9       22     3   89.0%
+   0.70    195     9       24     3   88.6%
+   0.75    189     9       30     3   87.3%
+   0.80    186     9       33     3   86.6%
+
+-> chốt FUZZY_THRESHOLD = 0.58  (dev: đúng 180 -> 204, sai 9 -> 9, lọt 3)
+
+==============================================================================
+PHA 2 — BÁO CÁO TRÊN TEST (tham số đã chốt trên dev, KHÔNG chỉnh thêm)
+==============================================================================
+{"intent_model": "nb", "intent_features": "char", "intent_c": null, "intent_w_nb": 0.4, "intent_threshold": 0.5, "ranking": "tfidf", "bm25_k1": 2.0, "bm25_b": 0.9, "freshness_halflife": 1.0, "freshness_alpha": 0.2, "freshness_reference": "candidates", "retrieval_threshold": 0.115, "fuzzy_threshold": 0.58}
+
+[Intent]  cấu hình: nb / char / w=0.4 / ngưỡng 0.5
+  Accuracy      :  69.2%  (18/26, KTC95% 50%–83%)
+  Macro-F1      : 0.739
+  Safety        :  97.4%  (148/152, KTC95% 93%–99%)   (câu phải đi truy hồi không bị trả lời soạn sẵn)
+  Baseline Dummy (luôn đoán 'chao_hoi', lớp đông nhất tập train): accuracy   7.7%  (2/26, KTC95% 2%–24%)
+  Ma trận nhầm lẫn — các ô ngoài đường chéo (thực tế -> dự đoán : số câu):
+     dong_y                 -> __reject__            : 2
+     che_bai                -> __reject__            : 2
+     huong_dan              -> hoi_ve_bot            : 1
+     thong_ke_corpus        -> __reject__            : 1
+     huong_dan              -> __reject__            : 1
+     liet_ke_chuyen_muc     -> __reject__            : 1
+  Câu sai (8):
+     'ừm'                                 gold=dong_y               pred=__reject__           conf=0.40
+     'bot làm được những gì'              gold=huong_dan            pred=hoi_ve_bot           conf=0.60
+     'tổng cộng có mấy bài'               gold=thong_ke_corpus      pred=__reject__           conf=0.41
+     'mình có thể hỏi gì'                 gold=huong_dan            pred=__reject__           conf=0.33
+     'liệt kê các chủ đề đi'              gold=liet_ke_chuyen_muc   pred=__reject__           conf=0.43
+     'trả lời như không'                  gold=che_bai              pred=__reject__           conf=0.46
+     'đúng vậy'                           gold=dong_y               pred=__reject__           conf=0.49
+     'ngu thế'                            gold=che_bai              pred=__reject__           conf=0.29
+
+  TRƯỚC (nb / word / w=1.0 / 0.25) -> SAU: accuracy 16 -> 18 / 26, safety 142 -> 148 / 152, kiểm định dấu p = 0.500
+     fixed (trước sai -> sau đúng) : 2
+        + 'thanks nhé' (cam_on)
+        + 'dữ liệu của bạn lấy ở đâu' (thong_ke_corpus)
+     new_errors (trước đúng -> sau sai): 0
+     still_wrong (cả hai đều sai) : 8
+        = 'ừm' (dong_y -> __reject__)
+        = 'bot làm được những gì' (huong_dan -> hoi_ve_bot)
+        = 'tổng cộng có mấy bài' (thong_ke_corpus -> __reject__)
+        = 'mình có thể hỏi gì' (huong_dan -> __reject__)
+        = 'liệt kê các chủ đề đi' (liet_ke_chuyen_muc -> __reject__)
+        = 'trả lời như không' (che_bai -> __reject__)
+        = 'đúng vậy' (dong_y -> __reject__)
+        = 'ngu thế' (che_bai -> __reject__)
+
+[Truy hồi — thành phần]
+  Recall@1      :  87.7%  (107/122, KTC95% 81%–92%)
+  Recall@3      :  94.3%  (115/122, KTC95% 89%–97%)
+  MRR           : 0.916
+     có dấu     R@1  90.7%  (78/86, KTC95% 83%–95%)   MRR 0.935
+     không dấu  R@1  81.8%  (18/22, KTC95% 61%–93%)   MRR 0.895
+     teencode   R@1  78.6%  (11/14, KTC95% 52%–92%)   MRR 0.832
+  Không đứng đầu (15):
+     [có d] Đình Bắc không dự ASIAD                hạng=2  top1: Đình Bắc nổi bật trong đề cử Quả Bóng Vàng V
+     [có d] phó tổng Vingroup từ chức              hạng=7  top1: Khoảnh khắc nhân viên chào đón Jensen Huang 
+     [có d] học sinh Việt đọc hiểu kém theo OECD   hạng=2  top1: Gần 20% học sinh Việt bị bắt nạt 'vài lần mỗ
+     [có d] Việt Nam hợp tác với Nga về công nghệ  hạng=4  top1: 'Hợp tác khoa học và công nghệ Việt Nam - Ng
+     [teen] khi nào tắt sóng 2g v                  hạng=7  top1: Ba mạng di động trúng đấu giá băng tần nghìn
+     [khôn] gs le hong van nha toan hoc            hạng=2  top1: GS Lê Anh Vinh: Dạy hai buổi/ngày chỉ là tăn
+     [có d] ưu đãi Sun World Hạ Long dịp lễ 2/9    hạng=None  top1: Nhiều khách bị lừa khi đặt khách sạn ở Măng 
+     [teen] sv mới ra trường khó kiếm vc vì AI hả  hạng=None  top1: 'Nhắm mắt cũng đỗ' đại học Mỹ
+     [khôn] dao con co quang tri nhin tu tren cao  hạng=2  top1: Khinh khí cầu bay trên Thành cổ Quảng Trị
+     [khôn] vi sao nguoi ta thich xem robot bi nga hạng=2  top1: Dữ liệu từ robot hút bụi có thể bị đánh cắp 
+     [có d] cô gái bị dị ứng với nước              hạng=None  top1: Con gái ông Nguyễn Quốc Kỳ làm Phó tổng giám
+     [khôn] hai ba cu ngoai 90 tuoi di du lich kha hạng=5  top1: Tìm thấy 'cuộc sống trọn vẹn' sau khi bán nh
+     [có d] iPhone 18 Pro Max có mấy màu           hạng=2  top1: iPhone 18 Pro Max 'cháy hàng' đợt đầu tại Vi
+     [teen] dạo này ng ta mở tk chứng khoán nhiều  hạng=2  top1: 'Chứng khoán phải là kênh huy động vốn trung
+     [có d] trung tâm tài chính quốc tế Đà Nẵng và hạng=2  top1: TP HCM mời Singapore phát triển 3 nhóm hạ tầ
+
+[Ngoài phạm vi — thành phần truy hồi]
+  Chặn đúng     :  91.7%  (22/24, KTC95% 74%–98%)
+     LỌT: 'kết quả xổ số miền bắc' -> 0.140 Thủy sản sông miền bắc Thái Lan nhiễm chì, a
+     LỌT: 'top 10 truyện tranh hay nhất' -> 0.150 10 trường có nhiều học sinh đỗ Đại học Kinh 
+
+[Dự phòng gõ sai — FUZZY_THRESHOLD = 0.58]
+  tập                    dự phòng   đúng   sai  từ chối
+  test (sạch)                 tắt    100     6       16
+  test (sạch)                 bật    106     7        9
+     -> trả lời đúng:  82.0%  (100/122, KTC95% 74%–88%)  ->   86.9%  (106/122, KTC95% 80%–92%)
+  test_typo (gõ sai)          tắt     80    12       30
+  test_typo (gõ sai)          bật     92    14       16
+     -> trả lời đúng:  65.6%  (80/122, KTC95% 57%–73%)  ->   75.4%  (92/122, KTC95% 67%–82%)
+  ngoài phạm vi               tắt      0     2       22
+  ngoài phạm vi               bật      0     2       22
+     -> chặn đúng khi bật dự phòng:  91.7%  (22/24, KTC95% 74%–98%)
+
+==============================================================================
+PHA 2c — SO SÁNH TF-IDF vs BM25 TRÊN TEST (k1, b đã chốt trên dev)
+==============================================================================
+  tfidf                    R@1  87.7%  (107/122, KTC95% 81%–92%)   MRR 0.916
+  bm25 (k1=2.0, b=0.9)     R@1  83.6%  (102/122, KTC95% 76%–89%)   MRR 0.890
+
+==============================================================================
+PHA 2b — ĐÁNH GIÁ ĐẦU-CUỐI TRÊN TEST (gọi bot.respond như người dùng)
+==============================================================================
+  Câu hỏi tin tức -> bài đứng đầu là bài đúng :  83.6%  (102/122, KTC95% 76%–89%)
+     phân bố các câu KHÔNG đạt theo đường đi: {'intent': 2, 'retrieval': 10, 'fallback': 8}
+  Câu ngoài phạm vi -> bot từ chối           :  87.5%  (21/24, KTC95% 69%–96%)
+     KHÔNG từ chối: 'kết quả xổ số miền bắc' -> route=retrieval intent=tam_biet
+     KHÔNG từ chối: 'hướng dẫn làm bánh mì sandwich' -> route=intent intent=huong_dan
+     KHÔNG từ chối: 'top 10 truyện tranh hay nhất' -> route=retrieval intent=tin_theo_chuyen_muc
+  Câu gõ sai -> bài đứng đầu là bài đúng      :  73.0%  (89/122, KTC95% 64%–80%)
+     trả bài sai: 16; trong số câu có trả lời, 12 câu đi đường dự phòng
+
+==============================================================================
+TÓM TẮT
+==============================================================================
+Tham số chốt trên DEV: {"intent_model": "nb", "intent_features": "char", "intent_c": null, "intent_w_nb": 0.4, "intent_threshold": 0.5, "ranking": "tfidf", "bm25_k1": 2.0, "bm25_b": 0.9, "freshness_halflife": 1.0, "freshness_alpha": 0.2, "freshness_reference": "candidates", "retrieval_threshold": 0.115, "fuzzy_threshold": 0.58}
+
+CẢNH BÁO: config.py đang KHÁC tham số vừa dò trên dev:
+   freshness_halflife: config=3.0  dev=1.0
+   freshness_alpha: config=0.3  dev=0.2
+   retrieval_threshold: config=0.13  dev=0.115
+   fuzzy_threshold: config=0.52  dev=0.58
+   -> cập nhật config.py để bot chạy đúng bộ tham số đã báo cáo.

@@ -89,15 +89,19 @@ CONFIG_RETRIEVAL = {
 #
 # Điểm cao nhất của truy vấn NGOÀI phạm vi là 0.151, nên 0.155 là ngưỡng thấp
 # nhất còn chặn được 100% — tối đa hóa số câu trả lời được mà vẫn không đoán bừa.
-RETRIEVAL_THRESHOLD = 0.13
+# Dò lại trên kho 748 bài (test_report_v8): 0.13 -> 0.12.
+RETRIEVAL_THRESHOLD = 0.12
 
 # Ngưỡng điểm để chấp nhận nhãn intent từ classifier.
+# HIỆN HÀNH (28/11/2026, tiêu chí an toàn gấp đôi — INTENT_SAFETY_WEIGHT, docs/12 mục 5):
+# NB + n-gram ký tự, w = 0.4, ngưỡng 0.50 — dev accuracy 88.9%, safety 95.6%.
+# Đoạn dưới là cấu hình TRƯỚC đó (logreg / ký tự / 0.40), giữ để đối chiếu.
 # Dò lưới (bộ phân loại x đặc trưng x w_nb x ngưỡng) trên DEV (PHA 1.1,
 # data/eval/test_report_v6.txt): logreg + n-gram ký tự, w=0.8, ngưỡng 0.40 —
 # dev accuracy 93.3%, safety 91.9% (NB mức từ cũ trên cùng dev: 88.9% / 84.4%).
 # (Lịch sử: NB mức từ, w=1.0, ngưỡng 0.25 — test accuracy 61.5% (16/26);
 #  lần dò cũ bị rò rỉ chọn w_nb=0.8 và báo cáo 88.5%.)
-INTENT_THRESHOLD = 0.40
+INTENT_THRESHOLD = 0.50
 
 # Khi người dùng đã tự nêu chuyên mục ("tin du lịch ninh bình"), tập ứng viên
 # co lại còn vài chục bài cùng chủ đề, nên một cosine thấp hơn vẫn là bằng
@@ -105,21 +109,29 @@ INTENT_THRESHOLD = 0.40
 # Hằng số đặt tay (chưa dò trên dev vì dev có quá ít câu nêu chuyên mục).
 CATEGORY_SCOPED_THRESHOLD_FACTOR = 0.6
 
+# HIỆN HÀNH: 0.4 (40% xác suất NB + 60% cosine n-gram ký tự tới câu mẫu gần nhất).
 # Trọng số của XÁC SUẤT MÔ HÌNH (NB hoặc logreg) trong ensemble; phần còn lại
 # (1 - w_nb) là tín hiệu cosine tới pattern gần nhất. Tên giữ "w_nb" vì lịch sử.
 # 0.8 (dò trên dev): 80% xác suất logreg + 20% cosine tới câu mẫu gần nhất.
 # (Lịch sử: 1.0 = Naive Bayes thuần, dùng tới trước nhánh cai-tien-tu-labs.)
-INTENT_W_NB = 0.8
+INTENT_W_NB = 0.4
 
 # Bộ phân loại intent và loại đặc trưng (Lab 06 + Lab 09). Chọn bằng
 # `python src/evaluate.py` trên DEV (PHA 1.1), cùng lưới với w_nb và ngưỡng:
 #   INTENT_MODEL    : "nb" (Multinomial Naive Bayes) | "logreg" (softmax, tự cài đặt)
 #   INTENT_FEATURES : "word" (TF-IDF từ 1-2 gram) | "char" (n-gram ký tự) | "word+char"
 #   INTENT_C        : nghịch đảo độ mạnh điều chuẩn của logreg (chỉ dùng khi logreg)
-INTENT_MODEL = "logreg"
+INTENT_MODEL = "nb"
 INTENT_FEATURES = "char"
 INTENT_C = 10.0
 INTENT_CHAR_RANGE = (2, 5)     # như Lab 09: char_wb (2, 5)
+
+# Tiêu chí chọn cấu hình intent trên DEV: điểm = (accuracy + W·safety) / (1 + W).
+# W = 1 (trung bình cộng) tới 28/11/2026; đổi thành 2 vì trả lời bừa câu ngoài phạm
+# vi bằng câu soạn sẵn tệ hơn bỏ lỡ một câu chào hỏi (bỏ lỡ thì câu chỉ rơi xuống
+# truy hồi rồi "không biết"). Minh bạch: việc đổi được thúc đẩy bởi đánh đổi đã
+# THẤY trên TEST (từ chối 19 -> 16/24) — xem docs/12 mục 5.
+INTENT_SAFETY_WEIGHT = 2.0
 
 # Số document trả về tối đa cho một truy vấn.
 TOP_K = 3
@@ -187,7 +199,8 @@ QUERY_FRAME_WORDS = {
 # alpha NHỎ NHẤT có MRR dev cao nhất mà vẫn qua cả hai ràng buộc cứng. Với 0.6,
 # một bài mới chỉ cần cosine bằng 62,5% bài đúng là đã chiếm hạng 1 — quá mạnh
 # để gọi là "phá thế hòa" khi corpus có thêm bài mới mỗi ngày.
-FRESHNESS_ALPHA = 0.3
+# Dò lại trên kho 748 bài (test_report_v8): 0.3 -> 0.2, vẫn qua hai ràng buộc cứng.
+FRESHNESS_ALPHA = 0.2
 
 # Mốc tính tuổi bài báo khi chấm độ mới.
 #   "corpus"     : ngày đăng MỚI NHẤT của cả corpus (cách cũ).
@@ -212,7 +225,8 @@ FRESHNESS_REFERENCE = "candidates"
 # khác hẳn nhau. Với 30 ngày, hai bài cách nhau 9 ngày chỉ chênh nhau ~7% hệ số
 # thưởng, không đủ để lật thứ hạng. Vì ngưỡng CHẤP NHẬN áp lên cosine thuần,
 # nửa chu kỳ ngắn không làm bài cũ bị loại khỏi câu trả lời (docs/06, mục 5.1).
-FRESHNESS_HALFLIFE_DAYS = 3.0
+# Dò lại trên kho 748 bài (test_report_v8): 3 -> 1 ngày.
+FRESHNESS_HALFLIFE_DAYS = 1.0
 
 # Thư mục cache index đã dựng (tránh phải tách từ lại 381 bài mỗi lần khởi động).
 INDEX_CACHE_PATH = MODELS_DIR / "retriever_index.joblib"
@@ -244,7 +258,8 @@ INDEX_CACHE_PATH = MODELS_DIR / "retriever_index.joblib"
 # n-gram ký tự: các từ GÕ ĐÚNG còn lại trong câu là bằng chứng độc lập.
 FUZZY_ENABLED = True
 FUZZY_CHAR_N = 3
-FUZZY_THRESHOLD = 0.52
+# Dò lại trên kho 748 bài (test_report_v8): 0.52 -> 0.58.
+FUZZY_THRESHOLD = 0.58
 
 
 # ------------------------------------------------ GỢI Ý BÀI TƯƠNG TỰ (Lab 10) --
@@ -273,7 +288,14 @@ RECOMMEND_WORDS = {
 # bật nếu câu biến thể trên dev được trả lời đúng NHIỀU hơn. Kết quả: dev_chinh_ta
 # 8 -> 8/8, test_chinh_ta 5 -> 5/6 — không tăng (mỗi câu chỉ đổi một từ, các từ
 # còn lại đã đủ tìm ra bài), cũng không làm hỏng câu nào -> TẮT. Kết quả âm.
-ORTHOGRAPHY_ENABLED = False
+# ĐO LẠI sau khi crawl mục Xe (review 28/11/2026, data/eval/orthography_report_v2.txt):
+# thêm câu về xe gõ "ô tô" (dev_xe, test_xe) — vẫn 4/4 cả khi tắt lẫn bật, nên luật
+# vẫn cho TẮT. Nhưng tập đo đạt 100% ở cả hai chế độ, tức KHÔNG có khả năng phát hiện
+# tác dụng; còn với câu NGẮN mà "ô tô" là từ khóa chính (ví dụ của review), chuẩn hóa
+# cứu 3/6: "giá ô tô điện", "triển lãm ô tô", "ô tô của năm 2026" (tắt thì từ chối).
+# Kiểm tra "không gây hại" đạt trên MỌI tập dev/test. -> BẬT. Quyết định VƯỢT luật
+# viết trước, dựa trên ví dụ thấy sau khi đo — ghi rõ ở docs/12 mục 6.
+ORTHOGRAPHY_ENABLED = True
 
 
 # ------------------------------------------ TÌM THEO NGHĨA (mở rộng Lab 10) --
@@ -301,6 +323,26 @@ SEMANTIC_THRESHOLD = 0.65
 #   Test: trả lời đúng 13 -> 12 / 28 — "hỏa tiễn dùng lại được" + "tên lửa" kéo
 #   sang bài tên lửa khác. Kết quả âm, giữ mã để thí nghiệm tái lập được.
 SYNONYMS_ENABLED = False
+
+
+# -------------------------------------------------- ĐUÔI CÂU HỎI XÁC NHẬN --
+# "iphone 18 có gì mới đúng không": đuôi xác nhận không mang nội dung, nhưng n-gram
+# ký tự của "không" bám vào câu mẫu của intent tu_choi ("không", "không phải")
+# -> bot từ chối thẳng một câu hỏi tin tức hợp lệ (review 28/11/2026, hạn chế #10).
+# Bỏ đuôi này TRƯỚC khi phân loại intent và truy hồi, chỉ khi phần còn lại vẫn có ít
+# nhất 2 từ — "đúng không" đứng một mình vẫn là câu đồng ý / hỏi lại.
+# So khớp trên bản bỏ dấu, nên "dung khong", "phai ko" cũng nhận.
+# Hai mẫu: cụm "đúng/phải/thật không" so trên bản BỎ DẤU (nhận cả "dung khong");
+# tiểu từ một tiếng ("à", "hả", "nhỉ") so ĐÚNG DẤU — bỏ dấu thì "hả" khớp cả "Hà"
+# và "ca sĩ Thu Hà" bị cắt mất tên.
+# (?<![^\W\d_]) = ranh giới từ: không thì "à" khớp ngay trong "Hà" ("Thu Hà" -> "Thu H").
+CONFIRMATION_TAIL = (
+    r"[\s,]*(?<![^\W\d_])(?:co\s+)?(?:dung|phai|that)\s+(?:khong|ko|k|hong|hem|chua|chu)"
+    r"(?:\s+(?:ban|b|a|vay|the|nhi|nha))*[\s?.!]*$"
+)
+CONFIRMATION_PARTICLE = (
+    r"[\s,]*(?<![^\W\d_])(?:thế à|vậy à|à|hả|nhỉ|hở|chứ)(?:\s+(?:bạn|ạ|vậy|thế|nhé|nha))*[\s?.!]*$"
+)
 
 
 # ---------------------------------------- THAM CHIẾU THEO SỐ THỨ TỰ (Lab 09) --

@@ -4,8 +4,9 @@ exp_orthography.py — Chuẩn hóa chính tả (preprocess.normalize_orthograph
 ## Luật quyết định — viết TRƯỚC khi chạy
 
 BẬT nếu trên DEV:
-  1. dev_chinh_ta (biến thể "hoà", "kĩ", "ô tô"... của câu dev): số câu trả lời
-     ĐÚNG tăng;
+  1. câu MỤC TIÊU trả lời ĐÚNG nhiều hơn — dev_chinh_ta (biến thể "hoà", "kĩ"... của
+     câu dev) cộng dev_xe (câu hỏi về xe gõ "ô tô" — thêm 28/11/2026 sau khi crawl mục
+     Xe, theo review: lần đo đầu chưa có câu nào về xe, tools/build_xe_sets.py);
   2. mọi tập dev còn lại (câu từ khóa, diễn đạt lại, gõ sai, ngoài phạm vi): số câu
      trả lời đúng / bị chặn KHÔNG giảm, số câu trả lời sai KHÔNG tăng.
 Sau đó báo cáo MỘT lần trên TEST.
@@ -67,8 +68,11 @@ def show(title, before, after):
 def splits_for(split):
     main = load_split(split)
     ct = load_split(f"{split}_chinh_ta")
+    xe = load_split(f"{split}_xe")
     return {
         f"{split}_chinh_ta": (ct["retrieval"], "query", False),
+        f"{split}_xe — gõ 'ô tô'": ([c for c in xe["retrieval"] if c["style"] == "ô tô"], "query", False),
+        f"{split}_xe — đối chứng": ([c for c in xe["retrieval"] if c["style"] != "ô tô"], "query", False),
         f"{split} — câu từ khóa": (main["retrieval"], "query", False),
         f"{split}_paraphrase": (load_split(f"{split}_paraphrase")["retrieval"], "query", False),
         f"{split}_typo": (load_typo_split(split)["retrieval"], "query", False),
@@ -81,9 +85,9 @@ def main() -> int:
     dev, test = splits_for("dev"), splits_for("test")
     d0, d1 = measure(False, df, dev), measure(True, df, dev)
     show("PHA 1 — DEV (TẮT -> BẬT chuẩn hóa chính tả)", d0, d1)
-    ct = "dev_chinh_ta"
-    better = d1[ct][0] > d0[ct][0]
-    no_harm = all(d1[k][0] >= d0[k][0] and d1[k][1] <= d0[k][1] for k in d0 if k != ct)
+    targets = ["dev_chinh_ta", "dev_xe — gõ 'ô tô'"]
+    better = sum(d1[k][0] for k in targets) > sum(d0[k][0] for k in targets)
+    no_harm = all(d1[k][0] >= d0[k][0] and d1[k][1] <= d0[k][1] for k in d0 if k not in targets)
     print(f"\n-> QUYẾT ĐỊNH: {'BẬT' if better and no_harm else 'TẮT'} "
           f"(câu biến thể tăng: {better}; không tập nào kém đi: {no_harm})")
     t0, t1 = measure(False, df, test), measure(True, df, test)

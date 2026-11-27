@@ -1,0 +1,24 @@
+Đầu-cuối trên TEST (kho hiện hành), cùng mã, chỉ đổi cấu hình intent
+
+[Bản nộp: nb / word / w1.0 / 0.25]
+  tin tức -> đúng bài   :  81.1%  (99/122, KTC95% 73%–87%)
+  gõ sai -> đúng bài    :  70.5%  (86/122, KTC95% 62%–78%)
+  ngoài phạm vi -> từ chối:  83.3%  (20/24, KTC95% 64%–93%)
+  intent đúng (đầu-cuối):  61.5%  (16/26, KTC95% 43%–78%)
+  'thời tiết sao hỏa hôm nay' -> fallback
+
+[Trước đó: logreg / char / C10 / w0.8 / 0.40]
+  tin tức -> đúng bài   :  82.0%  (100/122, KTC95% 74%–88%)
+  gõ sai -> đúng bài    :  72.1%  (88/122, KTC95% 64%–79%)
+  ngoài phạm vi -> từ chối:  70.8%  (17/24, KTC95% 51%–85%)
+  intent đúng (đầu-cuối):  80.8%  (21/26, KTC95% 62%–91%)
+  'thời tiết sao hỏa hôm nay' -> intent
+
+[HIỆN HÀNH: nb / char / w0.4 / 0.50]
+  tin tức -> đúng bài   :  83.6%  (102/122, KTC95% 76%–89%)
+  gõ sai -> đúng bài    :  72.1%  (88/122, KTC95% 64%–79%)
+  ngoài phạm vi -> từ chối:  87.5%  (21/24, KTC95% 69%–96%)
+  intent đúng (đầu-cuối):  69.2%  (18/26, KTC95% 50%–83%)
+  'thời tiết sao hỏa hôm nay' -> intent
+
+Câu ngoài phạm vi KHÔNG bị từ chối ở cấu hình hiện hành: ['kết quả xổ số miền bắc', 'hướng dẫn làm bánh mì sandwich', 'top 10 truyện tranh hay nhất']

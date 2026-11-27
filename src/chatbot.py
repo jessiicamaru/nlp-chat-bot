@@ -12,8 +12,9 @@ Luồng xử lý một lượt chat:
     [1] entities.extract       NER + Regex + nhận diện chuyên mục (Lab 01)
         |
         v
-    [2] IntentClassifier       TF-IDF (Lab 03 + 04) + Naive Bayes tự cài đặt
-        |                      (Naive Bayes là phần bổ sung, không thuộc lab nào)
+    [2] IntentClassifier       TF-IDF n-gram KÝ TỰ (Lab 09) + Naive Bayes tự cài đặt,
+        |                      cấu hình chọn trên DEV (config.INTENT_*; Logistic
+        |                      Regression tự cài đặt của Lab 06 cũng có trong lưới dò)
         |
         +-- conf >= INTENT_THRESHOLD và action != retrieve
         |       --> thực thi action (reply / help / list_categories / stats /
@@ -55,6 +56,8 @@ import pandas as pd
 from config import (
     CATEGORY_SCOPED_THRESHOLD_FACTOR,
     CONFIG_RETRIEVAL,
+    CONFIRMATION_PARTICLE,
+    CONFIRMATION_TAIL,
     QUERY_FRAME_WORDS,
     RECOMMEND_WORDS,
     CORPUS_RAW_PATH,
@@ -207,6 +210,7 @@ class NewsChatbot:
         # Dùng chung với evaluate.py — xem normalizer.prepare_user_text để biết
         # vì sao phải giữ nguyên "hệ quy chiếu dấu" của người dùng.
         user_text, normalizations = prepare_user_text(raw_text, self.normalizer)
+        user_text = self._strip_confirmation(user_text)
 
         # [1] Trích xuất thực thể + chuyên mục.
         info = extract(user_text, use_ner=self.use_ner)
@@ -317,9 +321,11 @@ class NewsChatbot:
             # thì người dùng đang hỏi một chủ đề cụ thể — đi tìm kiếm sẽ hữu ích
             # hơn nhiều so với việc hỏi ngược lại "bạn muốn xem mục nào?".
             if self._has_topic_beyond_category(user_text, ""):
-                retrieved = self._handle_retrieval(user_text, info)
-                if retrieved.route != "fallback":
-                    return retrieved
+                # Câu CÓ chủ đề mà truy hồi không tìm được gì -> nói thẳng là không
+                # biết. Hỏi ngược "bạn muốn xem mục nào?" là trả lời sai chỗ: người
+                # dùng đã nêu rõ thứ họ cần ("thời tiết sao hỏa hôm nay"). Lỗi review
+                # 28/11/2026 — cũng chính là ca làm kiểm tra khói thất bại.
+                return self._handle_retrieval(user_text, info)
 
             cats = ", ".join(self.retriever.list_categories())
             return BotReply(
@@ -397,6 +403,23 @@ class NewsChatbot:
         for i, r in enumerate(self.state.last_results, 1):
             lines.append(f"{i}. {r.title}\n   {r.url}")
         return BotReply(text="\n".join(lines), route="intent", results=self.state.last_results)
+
+    # -- đuôi câu hỏi xác nhận ---------------------------------------------------
+    _CONFIRM_RE = re.compile(CONFIRMATION_TAIL)
+    _PARTICLE_RE = re.compile(CONFIRMATION_PARTICLE)
+
+    @classmethod
+    def _strip_confirmation(cls, text: str) -> str:
+        """Bỏ đuôi "đúng không / phải không / à / hả..." nếu phần còn lại >= 2 từ."""
+        low = text.lower()
+        folded = strip_accents(low)
+        m = cls._CONFIRM_RE.search(folded) if len(folded) == len(text) else None
+        if not m:
+            m = cls._PARTICLE_RE.search(low)
+        if not m or m.start() == 0:
+            return text
+        head = text[: m.start()].strip()
+        return head if len(head.split()) >= 2 else text
 
     # -- tham chiếu theo số thứ tự ("bài thứ hai") -----------------------------
     _ORDINAL_ACTIONS = ("summarize", "source", "recommend")
@@ -638,7 +661,9 @@ def build_default_bot(corpus_path: Path | None = None, semantic: bool | None = N
     docs/12) dù config để tắt; None = theo config.SEMANTIC_ENABLED.
     """
     bot = NewsChatbot().train(corpus_path=corpus_path)
-    if semantic:
+    if semantic is True:
         from config import SEMANTIC_THRESHOLD
         bot.retriever.semantic_threshold = SEMANTIC_THRESHOLD
+    elif semantic is False:                 # tắt hẳn, kể cả khi config bật
+        bot.retriever.semantic_threshold = None
     return bot

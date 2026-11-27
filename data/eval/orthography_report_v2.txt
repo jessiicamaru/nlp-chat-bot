@@ -1,0 +1,20 @@
+
+PHA 1 — DEV (TẮT -> BẬT chuẩn hóa chính tả)
+  dev_chinh_ta             đúng   8 ->   8 / 8    sai  0 ->  0    100.0%  (8/8, KTC95% 68%–100%)
+  dev_xe — gõ 'ô tô'       đúng   4 ->   4 / 4    sai  0 ->  0    100.0%  (4/4, KTC95% 51%–100%)
+  dev_xe — đối chứng       đúng   2 ->   2 / 2    sai  0 ->  0    100.0%  (2/2, KTC95% 34%–100%)
+  dev — câu từ khóa        đúng 110 -> 110 / 114  sai  3 ->  3     96.5%  (110/114, KTC95% 91%–99%)
+  dev_paraphrase           đúng   8 ->   8 / 19   sai  5 ->  5     42.1%  (8/19, KTC95% 23%–64%)
+  dev_typo                 đúng  96 ->  96 / 114  sai  6 ->  6     84.2%  (96/114, KTC95% 76%–90%)
+  dev — ngoài phạm vi      bị chặn   34 ->  34 / 38
+
+-> QUYẾT ĐỊNH: TẮT (câu biến thể tăng: False; không tập nào kém đi: True)
+
+PHA 2 — TEST (chỉ báo cáo)
+  test_chinh_ta            đúng   5 ->   5 / 6    sai  0 ->  0     83.3%  (5/6, KTC95% 44%–97%)
+  test_xe — gõ 'ô tô'      đúng   4 ->   4 / 4    sai  0 ->  0    100.0%  (4/4, KTC95% 51%–100%)
+  test_xe — đối chứng      đúng   2 ->   2 / 2    sai  0 ->  0    100.0%  (2/2, KTC95% 34%–100%)
+  test — câu từ khóa       đúng 106 -> 106 / 122  sai  5 ->  5     86.9%  (106/122, KTC95% 80%–92%)
+  test_paraphrase          đúng  11 ->  11 / 28   sai  7 ->  7     39.3%  (11/28, KTC95% 24%–58%)
+  test_typo                đúng  91 ->  91 / 122  sai 12 -> 12     74.6%  (91/122, KTC95% 66%–81%)
+  test — ngoài phạm vi     bị chặn   22 ->  22 / 24
