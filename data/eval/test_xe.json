@@ -1,0 +1,69 @@
+{
+ "meta": {
+  "split": "test_xe",
+  "purpose": "câu hỏi về xe cho mục Xe (docs/12 mục 6)"
+ },
+ "retrieval": [
+  {
+   "query": "Suzuki Ingis ô tô điện cỡ nhỏ",
+   "gold_urls": [
+    "https://vnexpress.net/suzuki-ingis-oto-dien-co-nho-moi-5149522.html"
+   ],
+   "gold_titles": [
+    "Suzuki Ingis - ôtô điện cỡ nhỏ mới"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "triển lãm ô tô xe máy lớn nhất Việt Nam",
+   "gold_urls": [
+    "https://vnexpress.net/hon-40-thuong-hieu-tham-gia-trien-lam-oto-xe-may-lon-nhat-viet-nam-2026-5148116.html"
+   ],
+   "gold_titles": [
+    "Hơn 40 thương hiệu tham gia triển lãm ôtô, xe máy lớn nhất Việt Nam 2026"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "tai nạn liên hoàn vì ô tô dừng đèn đỏ sớm",
+   "gold_urls": [
+    "https://vnexpress.net/tai-nan-lien-hoan-khi-oto-dung-den-do-som-5147305.html"
+   ],
+   "gold_titles": [
+    "Tai nạn liên hoàn khi ôtô dừng đèn đỏ sớm"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "các dòng ô tô Suzuki ở Vietnam Mobility Show",
+   "gold_urls": [
+    "https://vnexpress.net/4-dong-oto-suzuki-cho-khach-tai-vietnam-mobility-show-2026-5149409.html"
+   ],
+   "gold_titles": [
+    "4 dòng ôtô Suzuki chờ khách tại Vietnam Mobility Show 2026"
+   ],
+   "style": "ô tô"
+  },
+  {
+   "query": "hồi sinh Honda NSR250R đời 1996",
+   "gold_urls": [
+    "https://vnexpress.net/chi-1-6-ty-hoi-sinh-huyen-thoai-hai-thi-honda-nsr250r-1996-5149183.html"
+   ],
+   "gold_titles": [
+    "Chi 1,6 tỷ hồi sinh 'huyền thoại hai thì' Honda NSR250R 1996"
+   ],
+   "style": "đối chứng"
+  },
+  {
+   "query": "xe tải gãy cabin khi va vào xe đầu kéo",
+   "gold_urls": [
+    "https://vnexpress.net/xe-tai-gay-gap-cabin-khi-va-vao-xe-dau-keo-5044307.html"
+   ],
+   "gold_titles": [
+    "Xe tải gãy gập cabin khi va vào xe đầu kéo"
+   ],
+   "style": "đối chứng"
+  }
+ ],
+ "out_of_scope": []
+}

@@ -9,7 +9,7 @@
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-28 (Appendices G–J) |
-| **Deliverables** | source code, executed report notebook, 12 technical documents, 153 automated tests, Colab notebook for the RAG experiment |
+| **Deliverables** | source code, executed report notebook, 12 technical documents, 158 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -1367,6 +1367,9 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 11 | End-to-end before/after the intent configuration (`intent_e2e_before_after.txt`) | No |
 | 12 | Spelling normalization on/off (`orthography_report.txt`, Appendix J.2) | No — already decided OFF on DEV |
 | 13 | Semantic search: component (`semantic_report.txt`) and end-to-end (`semantic_e2e.txt`), Appendix J.1 | No — threshold fixed on DEV |
+| 14 | Safety-weighted intent criterion (`test_report_v7.txt`, `intent_e2e_v7.txt`) | **Yes** — criterion changed because of the trade-off seen in view 9 |
+| 15 | Spelling normalization re-measured with car questions (`orthography_report_v2.txt`) | **Yes** — enabled although the rule said off (Appendix J.5) |
+| 16 | Final figures on the 748-article corpus (`test_report_v8.txt`) | No |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1781,3 +1784,24 @@ rejected). 39/39 regression, 73/73 vectorizer and 29/29 RAG tests pass on the ne
 browses the Xe category. Two operational issues found and not yet fixed: `daily_update.ps1` relies on a broken
 `.venv`; and the smoke check fails on "weather on Mars today" (intent confidence 0.409 just above 0.40 — one case
 of the Appendix I.3 trade-off), which would make the automated script restore the old corpus after every crawl.
+
+**J.5. Review fixes and final figures on the 748-article corpus.** An independent review ran the bot and found real
+bugs; all are fixed (`docs/12` §5–8): (1) "…đúng không / phải không" ("…, right?") was refused because the character
+n-grams of "không" matched the `tu_choi` intent — confirmation tails are now stripped before classification; (2) a
+query with a topic whose retrieval failed was answered "Which category do you want?" instead of a refusal
+(`_act_browse`) — also the smoke-check failure; (3) summaries started with a fragment because sentence splitting cut
+"Trip.com"; (4) an API race condition under concurrent requests — a lock and a session cap were added; (5) the broken
+`.venv` was recreated with Python 3.13. The intent selection criterion became `(accuracy + 2·safety)/3` (answering
+wrongly is worse than missing) -> NB + character n-grams, threshold 0.50. Spelling normalization was re-measured with
+car questions: the sets scored 100% both off and on, but on short queries ("giá ô tô điện", "triển lãm ô tô") it
+rescues 3/6 without hurting any set -> **enabled, overriding the pre-registered rule**.
+
+Final TEST figures (748 articles, parameters re-tuned on DEV, `test_report_v8.txt`): Recall@1 87.7%, MRR 0.916;
+intent 18/26, safety 148/152; end-to-end: news 100/122, **out-of-scope refused 21/24** (16/24 in v6), misspellings
+89/122. `daily_update.ps1` runs end to end with exit code 0.
+
+**Methodological limits, stated plainly.** The TEST split has been viewed 8 times, and the last two decisions (intent
+criterion, enabling spelling normalization) were prompted by errors already seen — from here on TEST figures should be
+read as a second DEV set, no longer an "unseen" estimate; a fresh test set written by someone else is needed. The choice
+of the specific intent classifier (NB vs logreg, w, threshold) is essentially noise: the top configurations differ by
+0.1–0.3 points on 55 DEV queries; the only firm conclusion is that character n-gram features help.

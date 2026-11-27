@@ -9,7 +9,7 @@
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 28/11/2026 (Phụ lục G–J) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 153 kiểm thử tự động, notebook Colab cho RAG |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 158 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -1358,6 +1358,9 @@ Câu hỏi: {question}
 | 11 | Đầu-cuối trước/sau cấu hình intent (`intent_e2e_before_after.txt`) | Không |
 | 12 | Chuẩn hóa chính tả bật/tắt (`orthography_report.txt`, Phụ lục J.2) | Không — đã quyết TẮT từ DEV |
 | 13 | Tìm theo nghĩa: thành phần (`semantic_report.txt`) và đầu-cuối (`semantic_e2e.txt`), Phụ lục J.1 | Không — ngưỡng chốt trên DEV |
+| 14 | Tiêu chí intent an toàn (`test_report_v7.txt`, `intent_e2e_v7.txt`) | **Có** — tiêu chí đổi vì đánh đổi đã thấy ở lần 9 |
+| 15 | Chuẩn hóa chính tả đo lại với câu về xe (`orthography_report_v2.txt`) | **Có** — bật dù luật cho tắt (Phụ lục J.5) |
+| 16 | Số liệu cuối trên kho 748 bài (`test_report_v8.txt`) | Không |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1750,3 +1753,23 @@ mới mỗi mục theo runbook: **532 → 748 bài / 9 chuyên mục** (+216; 9 
 hiện khi crawl, chưa sửa: `daily_update.ps1` dùng `.venv` đang hỏng; và kiểm tra khói thất bại ở "thời tiết
 sao hỏa hôm nay" (intent 0,409 vừa vượt ngưỡng 0,40 — một ca của đánh đổi ở Phụ lục I.3), khiến script tự
 động sẽ khôi phục kho cũ sau mỗi lần crawl.
+
+**J.5. Sửa theo review và số liệu cuối trên kho 748 bài.** Một review độc lập chạy thử bot và tìm ra lỗi
+thật; tất cả đã sửa (`docs/12` mục 5–8): (1) "…đúng không / phải không" bị từ chối vì n-gram ký tự của "không"
+bám vào intent `tu_choi` — nay bỏ đuôi xác nhận trước khi phân loại; (2) câu có chủ đề mà truy hồi thất bại
+bị hỏi ngược "Bạn muốn xem chuyên mục nào?" thay vì từ chối (`_act_browse`) — đây cũng là ca làm kiểm tra khói
+thất bại; (3) tóm tắt mở đầu bằng mảnh câu do tách câu cắt nhầm ở "Trip.com"; (4) race condition ở API khi hai
+request chạy song song — thêm khóa và giới hạn số phiên; (5) `.venv` hỏng — tạo lại bằng Python 3.13. Tiêu chí
+chọn intent đổi sang `(accuracy + 2·safety)/3` (trả lời bừa nặng hơn bỏ lỡ) -> NB + n-gram ký tự, ngưỡng 0,50.
+Chuẩn hóa chính tả được đo lại với câu về xe: tập đo đạt 100% cả khi tắt lẫn bật, nhưng với câu ngắn ("giá ô
+tô điện", "triển lãm ô tô") chuẩn hóa cứu 3/6 câu mà không hại tập nào -> **bật, vượt luật viết trước**.
+
+Số liệu TEST cuối (kho 748, tham số dò lại trên DEV, `test_report_v8.txt`): Recall@1 87,7%, MRR 0,916; intent
+18/26, safety 148/152; đầu-cuối: tin tức 100/122, **từ chối ngoài phạm vi 21/24** (16/24 ở v6), gõ sai 89/122.
+`daily_update.ps1` chạy trọn vẹn, mã thoát 0.
+
+**Giới hạn phương pháp cần nói thẳng.** Tập TEST đã được xem 8 lần, và hai quyết định cuối (tiêu chí intent,
+bật chuẩn hóa chính tả) được thúc đẩy bởi lỗi đã thấy — số liệu TEST từ đây nên đọc như một tập DEV thứ hai,
+không còn là ước lượng "chưa thấy"; cần một tập test mới do người khác viết. Việc chọn bộ phân loại intent cụ thể
+(NB hay logreg, w, ngưỡng) gần như là nhiễu: các cấu hình đầu bảng chỉ cách nhau 0,1–0,3 điểm trên 55 câu DEV;
+điều chắc chắn chỉ là đặc trưng n-gram ký tự có ích.

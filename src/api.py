@@ -15,13 +15,26 @@ Endpoint:
 Mỗi `session_id` có một `DialogueState` riêng, nhờ vậy hai người dùng mở hai
 tab khác nhau sẽ không giẫm lên ngữ cảnh của nhau — "tóm tắt bài đó" của
 người này không lấy nhầm bài của người kia.
+
+Vì sao có KHÓA (sửa theo review 28/11/2026): FastAPI chạy endpoint `def` trong một
+threadpool, nên hai request có thể chạy SONG SONG. Bot dùng chung một đối tượng
+và mỗi request gắn state của phiên mình vào `bot.state` rồi gọi `respond()` — không
+có khóa thì request B có thể gắn state của B vào giữa lúc A đang trả lời, và A
+ghi nhớ kết quả vào hội thoại của B. Khóa giữ cặp "gắn state + trả lời" nguyên
+khối. Mỗi câu chỉ mất ~25 ms nên khóa không làm chậm đáng kể ở quy mô demo.
+
+Số phiên giữ trong bộ nhớ có giới hạn (MAX_SESSIONS, bỏ phiên lâu không dùng nhất),
+để server chạy lâu không phình bộ nhớ.
 """
 
 from __future__ import annotations
 
 import os
 import sys
+import threading
 import uuid
+from collections import OrderedDict
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import uvicorn
@@ -34,14 +47,24 @@ from dialogue import DialogueState
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
-app = FastAPI(title="Chatbot tin tức tiếng Việt", version="1.0")
+MAX_SESSIONS = 1000
 
 # Mô hình được nạp MỘT lần lúc khởi động (mất vài giây vì phải dựng index),
 # sau đó mọi request dùng chung.
 bot: NewsChatbot | None = None
 
-# Trạng thái hội thoại tách riêng theo phiên.
-sessions: dict[str, DialogueState] = {}
+# Trạng thái hội thoại tách riêng theo phiên; OrderedDict để bỏ phiên cũ nhất.
+sessions: "OrderedDict[str, DialogueState]" = OrderedDict()
+_lock = threading.Lock()
+
+
+def _session(session_id: str) -> DialogueState:
+    """Lấy (hoặc tạo) state của một phiên, đánh dấu vừa dùng. Gọi khi ĐANG giữ _lock."""
+    state = sessions.pop(session_id, None) or DialogueState()
+    sessions[session_id] = state
+    while len(sessions) > MAX_SESSIONS:
+        sessions.popitem(last=False)
+    return state
 
 
 class ChatRequest(BaseModel):
@@ -53,14 +76,19 @@ class ExplainRequest(BaseModel):
     message: str
 
 
-@app.on_event("startup")
-def load_model() -> None:
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Nạp mô hình một lần lúc khởi động (thay cho @app.on_event đã bị deprecate)."""
     global bot
     print("Đang nạp corpus và huấn luyện mô hình...", file=sys.stderr)
     # SEMANTIC=1 python src/api.py -> bật lớp tìm theo nghĩa (docs/12)
-    bot = build_default_bot(semantic=os.environ.get("SEMANTIC") == "1")
+    bot = build_default_bot(semantic=True if os.environ.get("SEMANTIC") == "1" else None)
     s = bot.retriever.stats()
     print(f"Sẵn sàng: {s['n_documents']} bài, {s['vocabulary_size']:,} term", file=sys.stderr)
+    yield
+
+
+app = FastAPI(title="Chatbot tin tức tiếng Việt", version="1.0", lifespan=lifespan)
 
 
 @app.get("/")
@@ -74,10 +102,10 @@ def chat(req: ChatRequest):
         return JSONResponse({"error": "Mô hình chưa sẵn sàng."}, status_code=503)
 
     session_id = req.session_id or str(uuid.uuid4())
-    # Gắn state của đúng phiên này vào bot trước khi xử lý.
-    bot.state = sessions.setdefault(session_id, DialogueState())
-
-    reply = bot.respond(req.message)
+    # Gắn state của đúng phiên này vào bot rồi trả lời — NGUYÊN KHỐI dưới khóa.
+    with _lock:
+        bot.state = _session(session_id)
+        reply = bot.respond(req.message)
 
     return {
         "session_id": session_id,
@@ -94,7 +122,8 @@ def chat(req: ChatRequest):
 def explain(req: ExplainRequest):
     if bot is None:
         return JSONResponse({"error": "Mô hình chưa sẵn sàng."}, status_code=503)
-    return bot.explain(req.message)
+    with _lock:
+        return bot.explain(req.message)
 
 
 @app.get("/stats")
@@ -106,8 +135,9 @@ def stats():
 
 @app.post("/reset")
 def reset(req: ChatRequest):
-    if req.session_id and req.session_id in sessions:
-        sessions[req.session_id].reset()
+    with _lock:
+        if req.session_id and req.session_id in sessions:
+            sessions[req.session_id].reset()
     return {"ok": True}
 
 

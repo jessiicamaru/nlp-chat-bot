@@ -1,6 +1,6 @@
 # Ghi chú cải tiến — đối chiếu Lab 01–10 với đồ án
 
-> Ghi lại ngày 2026-11-16. Đã làm các mục 1–5 trên nhánh `cai-tien-tu-labs` (kết quả: docs/11). Còn mở: mục 6. Mục 4: đã chấm tay, P@1 = 30/30.
+> Ghi lại ngày 2026-11-16. Đã làm các mục 1–5 trên nhánh `cai-tien-tu-labs` (kết quả: docs/11). Đã làm hết mục 1–6 (mục 6: tìm theo nghĩa, docs/12 — tùy chọn, `--semantic`). Mục 4: đã chấm tay, P@1 = 30/30.
 
 ## Tóm tắt đối chiếu
 
@@ -55,6 +55,6 @@ Test chỉ 32 câu → chênh 1–2 câu, CHƯA có ý nghĩa thống kê. Nếu
    -> ĐÃ THỬ: không tăng câu trả lời đúng trên dev (7 -> 7), test 13 -> 12 -> TẮT.
 4. [x] Đánh giá truy hồi bằng nhãn chấm tay 0/1/2 + P@k (Lab 10) — sửa hạn chế #12 (nhãn vàng URL cũ dần).
 5. [x] Lab 06–07: confusion matrix intent, Dummy baseline, phân nhóm fixed/new_errors/still_wrong trong `tools/compare_improvements.py`.
-6. [ ] (Tùy chọn) Semantic search bằng sentence embedding đa ngôn ngữ (Lab 10 extension) như lớp tắt mặc định — đo trên `data/eval/test_paraphrase.json`; xử lý được từ đồng nghĩa.
+6. [x] (Tùy chọn) Semantic search bằng sentence embedding đa ngôn ngữ (Lab 10 extension) như lớp tắt mặc định — đo trên `data/eval/test_paraphrase.json`; xử lý được từ đồng nghĩa.
 
 Không cần: CNN/LSTM (Lab 08), slot filling (Lab 09) — chỉ giải thích lý do trong báo cáo.

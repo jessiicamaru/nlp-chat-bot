@@ -22,13 +22,19 @@ crawl 28/11/2026 — docs/12 mục 4).
 
 ## Kết quả đo được
 
+> **Kho dữ liệu của từng bảng.** Bảng ngay dưới đo trên kho **381 bài** (bản nộp, tag
+> `nop-bai`); các bảng "Sau ..." đo trên kho **532 bài** (tag `kho-532`). Kho hiện tại
+> **748 bài** (crawl 28/11/2026) **chưa được đo lại toàn bộ**; mọi kiểm thử vẫn đạt trên đó.
+> Tập TEST đã bị xem nhiều lần (`data/eval/test_report_v1..v7`) nên **không còn hoàn toàn
+> "chưa thấy"** — xem docs/12 mục 7.
+
 Tham số được dò trên tập **DEV**, rồi báo cáo trên tập **TEST** tách riêng —
 câu trong TEST chưa từng được dùng để dò. Mọi tỷ lệ kèm khoảng tin cậy 95%.
 Chi tiết phương pháp và lịch sử sửa đổi: [docs/06](docs/06-danh-gia-trung-thuc-va-bm25.md).
 
 | Hạng mục | Chỉ số | Kết quả trên TEST | KTC 95% |
 |---|---|---|---|
-| TF-IDF tự cài đặt | khớp với scikit-learn | **28/28 test pass**, sai số ~1e-16 | — |
+| TF-IDF tự cài đặt | khớp với scikit-learn | sai số ~1e-16 (bản nộp: 28/28 kiểm tra; nay `test_vectorizer.py` có 73/73 gồm cả BM25, n-gram ký tự, Logistic Regression) | — |
 | Logistic Regression tự cài đặt (Lab 06) | khớp sklearn | **8/8 cấu hình**, sai số < 1e-5 | — |
 | BM25 tự cài đặt | khớp cài đặt tham chiếu | **17/17 test pass** | — |
 | Truy hồi | Recall@1 | **93.4%** (114/122) | 88–97% |
@@ -84,6 +90,21 @@ Cái giá: ba câu ngoài phạm vi ("hướng dẫn làm bánh mì", "cách nu�
 từ chối. Không câu nào bị trả lời bằng thông tin sai, nhưng vẫn là trả lời không
 đúng chỗ — ghi lại đầy đủ ở docs/11, mục 4.3.
 
+### Số liệu hiện hành — kho 748 bài, sau khi sửa theo review (docs/12 mục 5–8)
+
+| Chỉ số trên TEST (`data/eval/test_report_v8.txt`) | Kết quả |
+|---|---|
+| Recall@1 / MRR (thành phần) | 87,7% / 0,916 |
+| Intent accuracy / safety | 18/26 / 148/152 |
+| Đầu-cuối: câu tin tức -> đúng bài | 100/122 |
+| Đầu-cuối: câu ngoài phạm vi -> bot từ chối | **21/24** |
+| Đầu-cuối: câu gõ sai -> đúng bài | 89/122 |
+
+Đã sửa theo một review độc lập: câu "…đúng không" bị từ chối, câu có chủ đề bị hỏi ngược
+chuyên mục, tóm tắt mở đầu bằng mảnh câu, race condition ở API, `.venv` hỏng. **Lưu ý:**
+tập TEST đã bị xem 8 lần và hai quyết định cuối được thúc đẩy bởi lỗi đã thấy — đọc các số
+này như một tập DEV thứ hai (docs/12 mục 7).
+
 ### Tìm theo nghĩa và chuẩn hóa chính tả ([docs/12](docs/12-tim-theo-nghia-va-chinh-ta.md))
 
 Hai thí nghiệm cho bài toán "khác chữ, cùng nghĩa", quyết định bằng luật viết trước:
@@ -93,8 +114,9 @@ Hai thí nghiệm cho bài toán "khác chữ, cùng nghĩa", quyết định b�
 | **Tìm theo nghĩa** — sentence embedding huấn luyện sẵn (mô hình của phần mở rộng Lab 10), làm đường dự phòng cuối | câu **diễn đạt lại** đúng bài **14 → 18/28**, gõ sai 92 → 96, tin tức 102 → 103; số câu trả lời sai không tăng; từ chối ngoài phạm vi 16 → 15/24 | **Có lợi** — nhưng là mô hình tiền huấn luyện (~750 MB) nên **tùy chọn, mặc định tắt**: `python src/cli.py --semantic` |
 | **Chuẩn hóa chính tả** — "hoà"/"hòa", "thuỷ"/"thủy", "kĩ"/"kỹ", "ô tô"/"ôtô" (tự cài đặt) | câu biến thể chính tả 8/8 (dev), 5/6 (test) cả khi tắt lẫn bật | **Tắt** — kết quả âm: các từ còn lại trong câu đã đủ tìm ra bài |
 
-Ví dụ "xe hơi" / "ô tô": kho **không có bài nào về ô tô** (VnExpress viết "ôtô", và 8
-chuyên mục đã crawl không gồm mục Xe) — bot từ chối là đúng, kể cả khi bật tìm theo nghĩa.
+Ví dụ "xe hơi" / "ô tô": **lúc thí nghiệm** (kho 532 bài) chưa có bài nào về ô tô, nên bot
+từ chối là đúng. Sau đó kho được crawl thêm mục **Xe** (748 bài, docs/12 mục 4) — và quyết
+định về chuẩn hóa chính tả được **đo lại** trên câu hỏi về xe (docs/12 mục 6).
 
 ---
 
@@ -106,7 +128,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-> Yêu cầu Python 3.10+. Dự án được phát triển và kiểm thử trên Python 3.14.
+> Yêu cầu Python 3.10+. Hiện kiểm thử trên Python 3.13 (bản nộp phát triển trên 3.14).
 
 ## Chạy
 
@@ -122,7 +144,7 @@ python src/api.py
 
 # Kiểm thử và đánh giá
 python tests/test_vectorizer.py     # đối chiếu TF-IDF / n-gram ký tự / Logistic Regression với sklearn + BM25
-python tests/test_chatbot.py        # 39 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
+python tests/test_chatbot.py        # 44 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
 python tests/test_rag.py            # 29 kiểm thử lớp RAG, không cần GPU
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec tự cài đặt (kiểm tra gradient)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST (Recall@k, MRR, F1, KTC 95%)
@@ -289,7 +311,7 @@ final-project/
 │   ├── 09-cai-thien-mo-hinh.md          # năm "đòn bẩy" cải thiện + ba ca sửa thật
 │   └── 10-word2vec-lab05.md             # Lab 05: có nên đưa Word2Vec vào bot? (không)
 ├── tests/test_vectorizer.py         # TF-IDF vs sklearn, BM25 vs tham chiếu
-├── tests/test_chatbot.py            # 39 kiểm thử hồi quy
+├── tests/test_chatbot.py            # 44 kiểm thử hồi quy
 ├── tests/test_rag.py                # 29 kiểm thử RAG (không cần GPU)
 ├── tests/test_word2vec.py           # 12 kiểm thử Word2Vec (gradient, kho đồ chơi)
 ├── tools/build_eval_sets.py         # sinh tập dev/test
@@ -384,7 +406,7 @@ TF-IDF (kiểm định dấu có cặp trên dev: 3 thắng / 3 thua / 106 hòa,
 Nguyên nhân có kiểm chứng: độ bão hòa tf của BM25 triệt tiêu mẹo lặp tiêu đề để
 tăng trọng số — MRR của BM25 tăng đều khi giảm bão hòa (tăng k1).
 
-**10. Kiểm thử hồi quy.** 39 test, mỗi cái ứng với một lỗi thật từng làm bot trả
+**10. Kiểm thử hồi quy.** 44 test, mỗi cái ứng với một lỗi thật từng làm bot trả
 lời sai mà không báo lỗi. Chúng đã bắt được hai lỗi thiết kế ngay lần chạy đầu.
 
 **11. Đã kiểm chứng vì sao KHÔNG sinh văn bản.** `src/generator.py` cài đặt

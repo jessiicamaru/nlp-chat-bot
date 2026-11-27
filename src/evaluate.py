@@ -60,6 +60,7 @@ from config import (
     INTENT_C,
     INTENT_FEATURES,
     INTENT_MODEL,
+    INTENT_SAFETY_WEIGHT,
     INTENT_THRESHOLD,
     INTENT_W_NB,
     RANKING_METHOD,
@@ -194,7 +195,8 @@ def tune_intent(dev: dict) -> dict:
     hr("PHA 1.1 — DÒ INTENT TRÊN DEV (bộ phân loại x đặc trưng x w_nb x ngưỡng)")
     print("accuracy = câu intent cố định được nhận đúng nhãn và vượt ngưỡng")
     print("safety   = câu cần truy hồi / ngoài phạm vi KHÔNG bị trả lời bằng câu soạn sẵn")
-    print("Mỗi dòng: cấu hình tốt nhất (theo TB) của một cặp bộ phân loại x đặc trưng.\n")
+    print(f"Điểm = (accuracy + {INTENT_SAFETY_WEIGHT:g}·safety) / {1 + INTENT_SAFETY_WEIGHT:g} — trả lời bừa nặng hơn bỏ lỡ.")
+    print("Mỗi dòng: cấu hình tốt nhất (theo điểm) của một cặp bộ phân loại x đặc trưng.\n")
     print(f"{'bộ phân loại':<14} {'đặc trưng':<10} {'C':>5} {'w':>5} {'ngưỡng':>7} "
           f"{'accuracy':>9} {'safety':>8} {'TB':>7}")
     print("-" * 72)
@@ -207,7 +209,10 @@ def tune_intent(dev: dict) -> dict:
             fixed, routed = intent_scores(clf, dev)
             for th in INTENT_TH_GRID:
                 ok, n, safe, m = intent_metrics(clf, fixed, routed, th)
-                score = (ok / n + safe / m) / 2
+                # Trả lời bừa (safety) nặng gấp INTENT_SAFETY_WEIGHT lần bỏ lỡ một intent
+                # (docs/12 mục 5): bỏ lỡ thì câu chỉ rơi xuống truy hồi rồi "không biết".
+                W = INTENT_SAFETY_WEIGHT
+                score = (ok / n + W * safe / m) / (1 + W)
                 # Hòa điểm: ưu tiên ngưỡng gần 0.3, rồi mô hình ĐƠN GIẢN hơn (thứ tự
                 # trong lưới: NB trước logreg, từ trước ký tự).
                 cand = (round(score, 6), -abs(th - 0.3), -INTENT_MODEL_GRID.index((model, features, C)),
@@ -218,7 +223,7 @@ def tune_intent(dev: dict) -> dict:
             best = row_best
         *_, m_, f_, c_, w_, th_, acc, saf = row_best
         print(f"{m_:<14} {f_:<10} {(c_ if c_ is not None else '-'):>5} {w_:>5.1f} {th_:>7.2f} "
-              f"{acc:>8.1%} {saf:>8.1%} {(acc + saf) / 2:>7.1%}")
+              f"{acc:>8.1%} {saf:>8.1%} {(acc + INTENT_SAFETY_WEIGHT * saf) / (1 + INTENT_SAFETY_WEIGHT):>7.1%}")
 
     *_, model, features, C, w, th, acc, saf = best
     print(f"\n-> chốt INTENT_MODEL={model!r}, INTENT_FEATURES={features!r}, INTENT_C={C}, "

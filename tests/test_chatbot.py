@@ -260,7 +260,11 @@ def go_sai_chinh_ta_van_tim_duoc():
     for q in ["thám hiểm Sơn Dòng", "tham hiem son dong"]:
         r = bot().respond(q)
         assert r.results and r.results[0].url == SON_DOONG.iloc[0], (q, r.route, r.text[:80])
-        assert r.results[0].match == "fuzzy" and "gõ nhầm" in r.text, (q, r.results[0].match)
+    # "Sơn Dòng" (cosine mức từ 0.086) chỉ tìm được qua đường dự phòng gõ sai. Bản
+    # không dấu có cosine 0.125: tùy ngưỡng truy hồi đang dò (0.12 trên kho 748 bài)
+    # mà đi đường chính hay dự phòng — điều cần giữ là RA ĐÚNG BÀI.
+    r = bot().respond("thám hiểm Sơn Dòng")
+    assert r.results[0].match == "fuzzy" and "gõ nhầm" in r.text, r.results[0].match
 
 
 @test
@@ -440,8 +444,9 @@ def teencode_khong_pha_tu_ghep_va_don_vi_tien():
     """Lỗi thật (28/11/2026): từ điển học "ô" -> "ông", "đ" -> "đéo" nên
     "tin ô tô" thành "tin ông tô" và "50.000 đ" thành "50.000 đéo"."""
     n = TeencodeNormalizer()
-    for q in ["tin ô tô mới nhất", "ô nhiễm không khí", "giá 50.000 đ"]:
-        assert n.normalize(q) == q, (q, n.normalize(q))
+    # (chuẩn hóa chính tả có thể đổi "ô tô" -> "ôtô" — điều cần giữ là không thành "ông")
+    for q, bad in [("tin ô tô mới nhất", "ông"), ("ô nhiễm không khí", "ông"), ("giá 50.000 đ", "đéo")]:
+        assert bad not in n.normalize(q).split(), (q, n.normalize(q))
     # teencode thật vẫn phải được chuẩn hóa
     assert n.normalize("ô biết gì k") == "ông biết gì không"
     assert n.normalize("dc k b") == "được không bạn"
@@ -455,6 +460,60 @@ def hoi_tin_o_to_ra_chuyen_muc_xe():
         return
     r = bot().respond("tin ô tô mới nhất")
     assert r.results and all(x.category == "Xe" for x in r.results), r.text[:80]
+
+
+# ---------------------------------------------------------------------------
+# Lỗi do review 28/11/2026 tìm ra
+# ---------------------------------------------------------------------------
+@test
+def cau_hoi_xac_nhan_khong_bi_tu_choi():
+    """"…đúng không" từng làm n-gram ký tự kéo câu về intent tu_choi (0.59-0.77)."""
+    for q in ["iphone 18 có gì mới đúng không", "iphone 18 có gì mới phải không"]:
+        r = bot().respond(q)
+        assert r.intent != "tu_choi" and r.route == "retrieval" and r.results, (q, r.intent, r.route)
+        assert "iphone" in r.results[0].title.lower(), (q, r.results[0].title)
+    assert chatbot_mod.NewsChatbot._strip_confirmation("ca sĩ Thu Hà") == "ca sĩ Thu Hà"
+    assert chatbot_mod.NewsChatbot._strip_confirmation("đúng không") == "đúng không"
+
+
+@test
+def cau_co_chu_de_khong_tim_duoc_thi_tu_choi_chu_khong_hoi_lai():
+    """Lỗi chatbot._act_browse: truy hồi thất bại vẫn rơi xuống "Bạn muốn xem chuyên mục nào?"."""
+    r = bot().respond("thời tiết sao hỏa hôm nay")
+    assert r.route == "fallback" and "Bạn muốn xem chuyên mục nào" not in r.text, (r.route, r.intent, r.text[:60])
+
+
+@test
+def ghep_lai_manh_cau_bi_cat_nham():
+    """Tóm tắt từng mở đầu bằng mảnh câu treo ("com - nền tảng...") do tách câu cắt ở "Trip.com"."""
+    m = NewsRetriever._merge_fragments
+    assert m(["Theo Trip.", "com - nền tảng du lịch lớn nhất."]) == ["Theo Trip.com - nền tảng du lịch lớn nhất."]
+    assert m(["Apple ra mắt.", "iPhone 18 có giá mới."]) == ["Apple ra mắt.", "iPhone 18 có giá mới."]
+
+
+@test
+def build_default_bot_semantic_false_tat_han():
+    from chatbot import build_default_bot
+    b = build_default_bot(semantic=False)
+    assert b.retriever.semantic_threshold is None
+
+
+@test
+def api_gioi_han_so_phien():
+    """API giữ tối đa MAX_SESSIONS phiên, bỏ phiên lâu không dùng nhất."""
+    import api
+    old = api.MAX_SESSIONS
+    try:
+        api.MAX_SESSIONS = 3
+        api.sessions.clear()
+        for sid in ["a", "b", "c", "d"]:
+            api._session(sid)
+        assert list(api.sessions) == ["b", "c", "d"]
+        api._session("b")                     # dùng lại -> thành mới nhất
+        assert list(api.sessions) == ["c", "d", "b"]
+    finally:
+        api.MAX_SESSIONS = old
+        api.sessions.clear()
 
 
 # ---------------------------------------------------------------------------

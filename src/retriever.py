@@ -669,7 +669,7 @@ class NewsRetriever:
         """Tách câu của một bài (có cache vì sent_tokenize khá chậm)."""
         if doc_id not in self._sentence_cache:
             text = normalize_basic(self.df.iloc[doc_id].get("text", ""))
-            sents = [s.strip() for s in sent_tokenize(text)] if text else []
+            sents = self._merge_fragments([s.strip() for s in sent_tokenize(text)] if text else [])
             # Bỏ câu quá ngắn (chú thích ảnh, tên tác giả) và quá dài.
             kept = [s for s in sents if 30 <= len(s) <= 400]
 
@@ -685,6 +685,26 @@ class NewsRetriever:
                     unique.append(s)
             self._sentence_cache[doc_id] = unique
         return self._sentence_cache[doc_id]
+
+    @staticmethod
+    def _merge_fragments(sents: list[str]) -> list[str]:
+        """Ghép lại mảnh câu mà bộ tách câu cắt NHẦM ở dấu chấm giữa tên riêng.
+
+            "... trên Trip."  +  "com - nền tảng du lịch ..."  ->  "... trên Trip.com - nền tảng ..."
+
+        Lỗi review 28/11/2026: tóm tắt đôi khi mở đầu bằng câu treo. Mảnh bị cắt nhầm
+        bắt đầu bằng HAI chữ thường liên tiếp ("com", "nghệ"); câu hợp lệ bắt đầu bằng
+        chữ thường thường là tên thương hiệu viết kiểu camelCase ("iPhone", "iPOS",
+        "eSIM") nên không bị ghép.
+        """
+        out: list[str] = []
+        for s in sents:
+            if out and len(s) >= 2 and s[0].islower() and s[1].islower():
+                prev = out[-1]
+                out[-1] = prev + ("" if prev.endswith(".") else " ") + s
+            else:
+                out.append(s)
+        return out
 
     def best_sentences(self, doc_id: int, query: str, n: int = 2) -> str:
         """Chọn n câu trong bài có cosine similarity cao nhất với query.

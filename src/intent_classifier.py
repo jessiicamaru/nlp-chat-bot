@@ -1,5 +1,14 @@
 """
-intent_classifier.py — Phân loại ý định (intent) bằng Multinomial Naive Bayes tự cài đặt.
+intent_classifier.py — Phân loại ý định (intent): Naive Bayes và Logistic Regression tự cài đặt.
+
+CẤU HÌNH HIỆN HÀNH (config.INTENT_*, chọn trên DEV — docs/11, docs/12 mục 5):
+Multinomial Naive Bayes trên TF-IDF n-gram KÝ TỰ (2–5, Lab 09), ensemble với cosine
+tới câu mẫu gần nhất (w = 0.4), ngưỡng 0.50. Logistic Regression softmax (Lab 06) và
+đặc trưng mức từ vẫn nằm trong lưới dò. Lưu ý: các cấu hình đầu bảng chỉ cách nhau
+vài phần mười điểm trên 55 câu DEV — đặc trưng ký tự tạo khác biệt thật, còn việc
+chọn NB hay logreg gần như là nhiễu thống kê.
+
+Phần dưới giải thích Naive Bayes — bộ phân loại của bản nộp và của cấu hình hiện hành.
 
 Vì sao chọn Naive Bayes cho bài toán này:
   - Tập train rất nhỏ (164 câu, 14 intent). Mô hình phức tạp sẽ overfit ngay.
@@ -244,10 +253,9 @@ class IntentClassifier:
     Trọng số `w_nb` và ngưỡng chấp nhận được dò bằng `evaluate.py` trên tập
     DEV, chứ không chọn bằng cảm tính.
 
-    Kết quả dò hiện hành là w_nb = 1.0, tức NAIVE BAYES THUẦN: trên dev 55 câu,
-    ensemble không còn thắng (docs/06, mục 4.2). Tín hiệu cosine được giữ trong
-    mã để thí nghiệm tái lập được. Hệ quả ghi nhận: câu rất ngắn như "thanks
-    nhé" (0.18) lại rơi xuống dưới ngưỡng 0.25 — đúng loại lỗi ensemble từng sửa.
+    Lịch sử: bản nộp dò được w_nb = 1.0 (NB thuần, đặc trưng mức từ) — "thanks nhé"
+    chỉ đạt 0.18, dưới ngưỡng 0.25. Với đặc trưng n-gram KÝ TỰ, ensemble lại thắng:
+    cấu hình hiện hành w = 0.4 (40% xác suất NB + 60% cosine tới câu mẫu gần nhất).
     """
 
     MODELS = ("nb", "logreg")
