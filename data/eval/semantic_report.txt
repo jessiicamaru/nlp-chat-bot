@@ -1,0 +1,83 @@
+Corpus 532 bài; mô hình sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2; vector (532, 384)
+
+==========================================================================
+CHẨN ĐOÁN TRÊN DEV
+==========================================================================
+  câu từ khóa          R@1 chỉ embedding:  74.6%  (85/114, KTC95% 66%–82%)
+  câu diễn đạt lại     R@1 chỉ embedding:  89.5%  (17/19, KTC95% 69%–97%)
+  điểm embedding — bài đúng: trung vị 0.718, p10 0.541
+  điểm embedding — ngoài phạm vi: trung vị 0.410, p90 0.473, max 0.602
+
+==========================================================================
+PHA 1 — DÒ NGƯỠNG TRÊN DEV (luật ở đầu file)
+==========================================================================
+  TẮT: đúng 216, sai 12, ngoài phạm vi bị trả lời 2 -> điểm 202
+
+   ngưỡng  đúng  sai  lọt   điểm
+    0.300   229   18   33    178
+    0.320   229   18   32    179
+    0.350   229   18   27    184
+    0.380   229   18   22    189
+    0.400   228   18   20    190
+    0.430   227   16   11    200
+    0.450   227   16    8    203
+    0.480   226   14    5    207
+    0.500   226   14    4    208
+    0.530   225   14    4    207
+    0.550   225   13    3    209
+    0.580   225   13    3    209
+    0.600   225   13    3    209
+    0.630   225   13    2    210
+    0.650   225   13    2    210
+    0.680   223   13    2    208
+    0.700   223   13    2    208
+    0.730   222   12    2    208
+    0.750   219   12    2    205
+    0.780   218   12    2    204
+    0.800   218   12    2    204
+    0.830   217   12    2    203
+    0.850   216   12    2    202
+    0.880   216   12    2    202
+    0.900   216   12    2    202
+    0.930   216   12    2    202
+    0.950   216   12    2    202
+
+-> ngưỡng tốt nhất 0.650 (điểm 210 so với 202 khi tắt)  =>  QUYẾT ĐỊNH: BẬT lớp tìm theo nghĩa
+  câu từ khóa                    đúng 111 -> 112 / 114  sai  2 ->  2
+        + 0.819  du khách Anh chết sau khi làm đẹp ở Thái Lan
+  câu diễn đạt lại               đúng   7 ->  11 / 19   sai  5 ->  6
+        + 0.714  lịch đá giải bóng đá Đông Nam Á năm 2026
+        + 0.737  phi cơ phải đáp khẩn cấp cần biết gì
+        + 0.743  những chỗ muỗi đẻ trứng trong nhà
+        + 0.836  dân thu nhập thấp ở Hoa Kỳ khó kiếm chỗ ở
+      SAI 0.720  nhiều trường ở Sài Gòn chưa cho học trò ăn trưa tại trường
+  câu gõ sai                     đúng  98 -> 102 / 114  sai  5 ->  5
+        + 0.742  robot vhạy 100 mét trong 8,64 giây
+        + 0.679  ng việt tốn nhiều tiền cho teà sữa ko
+        + 0.773  máyy in 3d có đáng mua ko m
+        + 0.664  hinhan và HSBC lãi tại Việt Nam
+  câu ngoài phạm vi              đúng   0 ->   0 / 0    sai  0 ->  0   ngoài phạm vi bị trả lời 2 -> 2 / 36
+
+==========================================================================
+PHA 2 — TEST, ngưỡng 0.650 (chỉ báo cáo)
+==========================================================================
+  câu từ khóa                    đúng 107 -> 110 / 122  sai  4 ->  4
+        + 0.681  sv mới ra trường khó kiếm vc vì AI hả
+        + 0.790  vợ chồng lâu năm có giống nhau không
+        + 0.720  cách thắng nước màu caramel
+  câu diễn đạt lại               đúng  13 ->  18 / 28   sai  6 ->  6
+        + 0.787  trường đại học dùng trí tuệ nhân tạo chấm thi nói
+        + 0.678  nơi nghỉ không có internet, muốn đặt chỗ phải gửi thư
+        + 0.655  một phần năm học trò cấp hai bị trêu chọc thường xuyên
+        + 0.664  cách nấu nước màu caramel cho món kho
+        + 0.752  khu phố ở thủ đô Nhật hạn chế homestay vì khách thiếu văn minh
+  câu gõ sai                     đúng  95 -> 100 / 122  sai  8 ->  8
+        + 0.725  đồ để lâu trong tủ lảnh có độc ko
+        + 0.805  vợ chồngg lâu năm có giống nhau không
+        + 0.704  máy bay Concordè vì sao ngừng bay
+        + 0.769  vì sao máy bay mất tín hiệu radra trên biển
+        + 0.689  cách thng nước màu caramel
+  câu ngoài phạm vi              đúng   0 ->   0 / 0    sai  0 ->  0   ngoài phạm vi bị trả lời 3 -> 4 / 24
+      LỌT 0.680  cách trồng rau muống trên sân thượng
+
+  TỔNG TEST: điểm 194 -> 206 (đúng 215 -> 228, sai 18 -> 18, lọt 3 -> 4)

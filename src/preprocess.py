@@ -20,7 +20,7 @@ from pathlib import Path
 
 from underthesea import word_tokenize
 
-from config import DEFAULT_CONFIG, QUERY_FRAME_WORDS, STOPWORDS_PATH
+from config import DEFAULT_CONFIG, ORTHOGRAPHY_ENABLED, QUERY_FRAME_WORDS, STOPWORDS_PATH
 
 
 # ---------------------------------------------------------------------------
@@ -44,7 +44,64 @@ def normalize_basic(text) -> str:
     text = unicodedata.normalize("NFC", text)
     text = text.replace("\u00A0", " ")   # non-breaking space
     text = re.sub(r"\s+", " ", text)
+    if ORTHOGRAPHY_ENABLED:
+        text = normalize_orthography(text)
     return text.strip()
+
+
+# ---------------------------------------------------------------------------
+# 1a. Chu\u1EA9n h\u00F3a CH\u00CDNH T\u1EA2: c\u00F9ng m\u1ED9t t\u1EEB, nhi\u1EC1u c\u00E1ch vi\u1EBFt
+# ---------------------------------------------------------------------------
+# \u0110\u00E2y kh\u00F4ng ph\u1EA3i t\u1EEB \u0111\u1ED3ng ngh\u0129a m\u00E0 l\u00E0 M\u1ED8T t\u1EEB vi\u1EBFt nhi\u1EC1u ki\u1EC3u, \u0111\u1EC1u \u0111\u01B0\u1EE3c coi l\u00E0 \u0111\u00FAng:
+#   - v\u1ECB tr\u00ED d\u1EA5u thanh ki\u1EC3u c\u0169 / ki\u1EC3u m\u1EDBi: "h\u00F2a" / "ho\u00E0", "th\u1EE7y" / "thu\u1EF7", "kh\u1ECFe" / "kho\u1EBB"
+#     (nhi\u1EC1u b\u1ED9 g\u00F5 m\u1EB7c \u0111\u1ECBnh ki\u1EC3u m\u1EDBi: Unikey "\u0111\u1EB7t d\u1EA5u ki\u1EC3u m\u1EDBi", b\u00E0n ph\u00EDm \u0111i\u1EC7n tho\u1EA1i)
+#   - i / y: "k\u1EF9" / "k\u0129", "l\u00FD" / "l\u00ED", "m\u1EF9" / "m\u0129", "qu\u00FD" / "qu\u00ED"
+#   - vi\u1EBFt li\u1EC1n / t\u00E1ch: "\u00F4t\u00F4" / "\u00F4 t\u00F4", "tivi" / "ti vi"
+# V\u1EDBi TF-IDF, "ho\u00E0" v\u00E0 "h\u00F2a" l\u00E0 hai term kh\u00E1c nhau -> c\u00E2u g\u00F5 "ki\u1EC3u m\u1EDBi" tr\u01B0\u1EE3t h\u1EB3n.
+#
+# D\u1EA1ng chu\u1EA9n = d\u1EA1ng KHO B\u00C0I d\u00F9ng (VnExpress: d\u1EA5u ki\u1EC3u c\u0169, "k\u1EF9", "l\u00FD", "m\u1EF9", "s\u0129",
+# "\u00F4t\u00F4"), \u0111o b\u1EB1ng tools/build_orthography_sets.py. \u00C1p l\u00EAn C\u1EA2 kho l\u1EABn c\u00E2u h\u1ECFi, n\u00EAn
+# d\u00F9 kho l\u1EABn v\u00E0i ch\u1ED7 ki\u1EC3u m\u1EDBi ("ho\u00E0" 1 l\u1EA7n) th\u00EC hai ph\u00EDa v\u1EABn g\u1EB7p nhau.
+
+# D\u1EA5u thanh \u0111\u1EB7t tr\u00EAn nguy\u00EAn \u00E2m TH\u1EE8 HAI (ki\u1EC3u m\u1EDBi) -> nguy\u00EAn \u00E2m TH\u1EE8 NH\u1EA4T (ki\u1EC3u c\u0169),
+# ch\u1EC9 khi c\u1EE5m oa / oe / uy \u0111\u1EE9ng CU\u1ED0I \u00E2m ti\u1EBFt: "ho\u00E0" -> "h\u00F2a" nh\u01B0ng "ho\u00E0n" kh\u00F4ng
+# \u0111\u1ED5i (c\u1EA3 hai ki\u1EC3u \u0111\u1EC1u vi\u1EBFt "ho\u00E0n"), v\u00E0 kh\u00F4ng \u00E1p sau "q": "qu\u00FD" gi\u1EEF nguy\u00EAn v\u00EC "qu"
+# l\u00E0 m\u1ED9t ph\u1EE5 \u00E2m, d\u1EA5u v\u1ED1n \u0111\u00E3 n\u1EB1m tr\u00EAn "y".
+_TONED = {"a": "\u00E0\u00E1\u1EA3\u00E3\u1EA1", "e": "\u00E8\u00E9\u1EBB\u1EBD\u1EB9", "y": "\u1EF3\u00FD\u1EF7\u1EF9\u1EF5", "o": "\u00F2\u00F3\u1ECF\u00F5\u1ECD", "u": "\u00F9\u00FA\u1EE7\u0169\u1EE5"}
+_NEW_TO_OLD = {}
+for _first, _second in (("o", "a"), ("o", "e"), ("u", "y")):
+    for _i, _toned_second in enumerate(_TONED[_second]):
+        _NEW_TO_OLD[_first + _toned_second] = _TONED[_first][_i] + _second
+_TONE_PLACEMENT = re.compile(
+    r"(?<![qQ])(" + "|".join(_NEW_TO_OLD) + r")(?![^\W\d_])", re.IGNORECASE)
+
+# i / y v\u00E0 vi\u1EBFt li\u1EC1n / t\u00E1ch: ch\u1EC9 nh\u1EEFng c\u1EB7p ch\u1EAFc ch\u1EAFn l\u00E0 C\u00D9NG m\u1ED9t t\u1EEB. Chi\u1EC1u \u0111\u1ED5i
+# ch\u1ECDn theo d\u1EA1ng ph\u1ED5 bi\u1EBFn trong kho (kho: "k\u1EF9" 255 l\u1EA7n, "k\u0129" 0; "s\u0129" 365, "s\u1EF9" 0).
+_WORD_VARIANTS = {
+    "k\u0129": "k\u1EF9", "l\u00ED": "l\u00FD", "m\u0129": "m\u1EF9", "qu\u00ED": "qu\u00FD", "s\u1EF9": "s\u0129",
+    "\u00F4 t\u00F4": "\u00F4t\u00F4", "ti vi": "tivi", "e-mail": "email",
+}
+_WORD_VARIANT_RE = re.compile(
+    r"(?<![^\W\d_])(" + "|".join(map(re.escape, sorted(_WORD_VARIANTS, key=len, reverse=True)))
+    + r")(?![^\W\d_])", re.IGNORECASE)
+
+
+def _keep_case(src: str, dst: str) -> str:
+    return dst.upper() if src.isupper() else (dst[0].upper() + dst[1:] if src[:1].isupper() else dst)
+
+
+def normalize_orthography(text: str) -> str:
+    """\u0110\u01B0a c\u00E1c c\u00E1ch vi\u1EBFt kh\u00E1c nhau c\u1EE7a C\u00D9NG m\u1ED9t t\u1EEB v\u1EC1 m\u1ED9t d\u1EA1ng chu\u1EA9n.
+
+        "ho\u00E0 b\u00ECnh"           -> "h\u00F2a b\u00ECnh"
+        "thu\u1EF7 \u0111i\u1EC7n"          -> "th\u1EE7y \u0111i\u1EC7n"
+        "k\u0129 thu\u1EADt \u00F4 t\u00F4"      -> "k\u1EF9 thu\u1EADt \u00F4t\u00F4"
+        "qu\u00FD", "ho\u00E0n", "c\u1EE7a" -> gi\u1EEF nguy\u00EAn
+    """
+    if not text:
+        return text
+    text = _TONE_PLACEMENT.sub(lambda m: _keep_case(m.group(1), _NEW_TO_OLD[m.group(1).lower()]), text)
+    return _WORD_VARIANT_RE.sub(lambda m: _keep_case(m.group(1), _WORD_VARIANTS[m.group(1).lower()]), text)
 
 
 # ---------------------------------------------------------------------------

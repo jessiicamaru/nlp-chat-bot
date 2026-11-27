@@ -395,6 +395,47 @@ def thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai():
 
 
 # ---------------------------------------------------------------------------
+# Chuẩn hóa chính tả và tìm theo nghĩa (docs/12)
+# ---------------------------------------------------------------------------
+@test
+def chuan_hoa_chinh_ta_dung_va_khong_pha_tu():
+    """Đưa "hoà", "thuỷ", "kĩ", "ô tô" về dạng của kho — nhưng KHÔNG đụng "quý", "hoàn"."""
+    from preprocess import normalize_orthography as n
+    cases = {"hoà bình": "hòa bình", "thuỷ điện": "thủy điện", "Khoẻ": "Khỏe", "uỷ ban": "ủy ban",
+             "kĩ thuật ô tô": "kỹ thuật ôtô", "lí do": "lý do", "Mĩ": "Mỹ",
+             "quý khách": "quý khách", "hoàn thành": "hoàn thành", "của": "của", "toàn": "toàn"}
+    for src, dst in cases.items():
+        assert n(src) == dst, (src, n(src), dst)
+
+
+@test
+def lop_theo_nghia_tat_thi_khong_nap_mo_hinh():
+    """Mặc định tắt: bot không bao giờ import sentence-transformers / tải mô hình."""
+    import sys as _sys
+    b = bot()
+    assert b.retriever.semantic_threshold is None
+    b.respond("phi cơ phải đáp khẩn cấp cần biết gì")
+    assert b.retriever._semantic is None and "sentence_transformers" not in _sys.modules
+
+
+@test
+def lop_theo_nghia_cuu_cau_dien_dat_lai():
+    """Khi bật: câu diễn đạt lại không chung từ khóa vẫn tìm ra bài, có lời nhắc kiểm tra lại."""
+    try:
+        import sentence_transformers  # noqa: F401
+    except ImportError:
+        print("      (bỏ qua: chưa cài sentence-transformers)")
+        return
+    b = NewsChatbot().train()
+    b.retriever.semantic_threshold = config.SEMANTIC_THRESHOLD
+    r = b.respond("phi cơ phải đáp khẩn cấp cần biết gì")
+    assert r.results and r.results[0].match == "semantic", (r.route, r.text[:80])
+    assert "máy bay hạ cánh khẩn" in r.results[0].title and "GẦN NGHĨA" in r.text
+    r = b.respond("asdfgh qwerty zxcvb")
+    assert not r.results                       # rác vẫn bị từ chối
+
+
+# ---------------------------------------------------------------------------
 def main() -> int:
     passed, failed = 0, 0
     print("=" * 70)

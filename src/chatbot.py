@@ -551,7 +551,12 @@ class NewsChatbot:
         """Định dạng kết quả truy hồi — dùng chung cho cả hai đường vào."""
         top = results[0]
         lines = []
-        if top.match == "fuzzy":
+        if top.match == "semantic":
+            # Đường dự phòng theo nghĩa: không từ nào khớp, bài được chọn vì
+            # embedding câu gần nghĩa. Câu trả lời vẫn trích nguyên văn từ bài.
+            lines += ["_(Không có từ khóa nào khớp — đây là bài GẦN NGHĨA nhất với câu hỏi, "
+                      "bạn kiểm tra lại giúp mình:)_", ""]
+        elif top.match == "fuzzy":
             # Đường dự phòng gõ sai: không khớp chính xác từ nào đủ mạnh, bài được
             # chọn vì TIÊU ĐỀ gần cách viết của câu hỏi. Nói rõ để người dùng
             # tự kiểm tra, thay vì trả lời bằng giọng chắc chắn như khớp thật.
@@ -564,7 +569,8 @@ class NewsChatbot:
             "",
             f"Nguồn: {top.url}",
             f"_(chuyên mục: {top.category} · độ tương đồng: {top.score:.2f}"
-            + (" · khớp gần đúng" if top.match == "fuzzy" else "") + ")_",
+            + (" · khớp gần đúng" if top.match == "fuzzy" else "")
+            + (" · tìm theo nghĩa" if top.match == "semantic" else "") + ")_",
         ]
 
         if len(results) > 1:
@@ -625,6 +631,14 @@ class NewsChatbot:
         self.state.reset()
 
 
-def build_default_bot(corpus_path: Path | None = None) -> NewsChatbot:
-    """Tạo và huấn luyện bot với cấu hình mặc định — dùng cho CLI, API, notebook."""
-    return NewsChatbot().train(corpus_path=corpus_path)
+def build_default_bot(corpus_path: Path | None = None, semantic: bool | None = None) -> NewsChatbot:
+    """Tạo và huấn luyện bot với cấu hình mặc định — dùng cho CLI, API, notebook.
+
+    `semantic=True` bật lớp tìm theo nghĩa (tùy chọn, cần sentence-transformers;
+    docs/12) dù config để tắt; None = theo config.SEMANTIC_ENABLED.
+    """
+    bot = NewsChatbot().train(corpus_path=corpus_path)
+    if semantic:
+        from config import SEMANTIC_THRESHOLD
+        bot.retriever.semantic_threshold = SEMANTIC_THRESHOLD
+    return bot

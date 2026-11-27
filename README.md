@@ -83,6 +83,18 @@ Cái giá: ba câu ngoài phạm vi ("hướng dẫn làm bánh mì", "cách nu�
 từ chối. Không câu nào bị trả lời bằng thông tin sai, nhưng vẫn là trả lời không
 đúng chỗ — ghi lại đầy đủ ở docs/11, mục 4.3.
 
+### Tìm theo nghĩa và chuẩn hóa chính tả ([docs/12](docs/12-tim-theo-nghia-va-chinh-ta.md))
+
+Hai thí nghiệm cho bài toán "khác chữ, cùng nghĩa", quyết định bằng luật viết trước:
+
+| Thử | Kết quả trên TEST (đầu-cuối) | Quyết định |
+|---|---|---|
+| **Tìm theo nghĩa** — sentence embedding huấn luyện sẵn (mô hình của phần mở rộng Lab 10), làm đường dự phòng cuối | câu **diễn đạt lại** đúng bài **14 → 18/28**, gõ sai 92 → 96, tin tức 102 → 103; số câu trả lời sai không tăng; từ chối ngoài phạm vi 16 → 15/24 | **Có lợi** — nhưng là mô hình tiền huấn luyện (~750 MB) nên **tùy chọn, mặc định tắt**: `python src/cli.py --semantic` |
+| **Chuẩn hóa chính tả** — "hoà"/"hòa", "thuỷ"/"thủy", "kĩ"/"kỹ", "ô tô"/"ôtô" (tự cài đặt) | câu biến thể chính tả 8/8 (dev), 5/6 (test) cả khi tắt lẫn bật | **Tắt** — kết quả âm: các từ còn lại trong câu đã đủ tìm ra bài |
+
+Ví dụ "xe hơi" / "ô tô": kho **không có bài nào về ô tô** (VnExpress viết "ôtô", và 8
+chuyên mục đã crawl không gồm mục Xe) — bot từ chối là đúng, kể cả khi bật tìm theo nghĩa.
+
 ---
 
 ## Cài đặt
@@ -109,7 +121,7 @@ python src/api.py
 
 # Kiểm thử và đánh giá
 python tests/test_vectorizer.py     # đối chiếu TF-IDF / n-gram ký tự / Logistic Regression với sklearn + BM25
-python tests/test_chatbot.py        # 34 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
+python tests/test_chatbot.py        # 37 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
 python tests/test_rag.py            # 29 kiểm thử lớp RAG, không cần GPU
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec tự cài đặt (kiểm tra gradient)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST (Recall@k, MRR, F1, KTC 95%)
@@ -119,6 +131,9 @@ python tools/compare_improvements.py # chọn thiết kế chống gõ sai + so 
 python tools/exp_word2vec.py        # thí nghiệm Lab 05: Word2Vec vs TF-IDF (docs/10)
 python tools/stress_test.py         # thử 136 câu hỏi kiểu người dùng thật
 python tools/exp_synonyms.py        # thí nghiệm bảng đồng nghĩa RASA 1 (docs/11, kết quả âm)
+python tools/exp_orthography.py     # thí nghiệm chuẩn hóa chính tả (docs/12, kết quả âm)
+python tools/exp_semantic.py        # thí nghiệm tìm theo nghĩa (docs/12) — cần sentence-transformers
+python src/cli.py --semantic        # chat với lớp tìm theo nghĩa bật
 python tools/relevance_eval.py score # Precision@k từ nhãn chấm tay (Lab 10): P@1 = 30/30
 python src/normalizer.py            # học + đánh giá từ điển teencode (ERR)
 python src/generator.py             # thí nghiệm sinh văn bản n-gram
@@ -156,6 +171,7 @@ python tools/rebuild_index.py       # dựng lại index + kiểm tra khói sau 
 | **Hiểu câu gõ không dấu** | `tin ve dao hai nam` |
 | **Hiểu teencode** | `bt gì về vụ iphone k b` → `biết gì về vụ iphone không bạn` |
 | **Chịu được gõ sai chính tả** | `thám hiểm Sơn Dòng` → vẫn ra bài "Sơn Đoòng", kèm lời nhắc "có thể bạn gõ nhầm" |
+| **Hiểu câu diễn đạt lại** (tùy chọn, `--semantic`) | `phi cơ phải đáp khẩn cấp cần biết gì` → bài "5 điều cần biết khi máy bay hạ cánh khẩn" |
 | **Gợi ý bài tương tự** | `còn bài nào tương tự không`, `có bài nào giống vụ iphone 18 không` |
 | **Hiểu câu chỉ có tên riêng** | `Sơn Đoòng`, `hang Sơn Đoòng` — trước đây bị từ chối vì tách từ lệch ngữ cảnh |
 | **Từ chối khi không biết** | `thời tiết sao hỏa hôm nay` → nói thẳng là không có dữ liệu |
@@ -231,6 +247,7 @@ final-project/
 │   ├── generator.py         # n-gram LM — thí nghiệm đối chứng sinh văn bản
 │   ├── dates.py             # phân tích ngày đăng + điểm độ mới
 │   ├── rag.py               # RAG: truy hồi + PhoGPT (tùy chọn, chạy trên Colab)
+│   ├── semantic.py          # tìm theo nghĩa bằng sentence embedding (tùy chọn, docs/12)
 │   ├── entities.py          # NER + Regex (Lab 01)
 │   ├── dialogue.py          # trạng thái hội thoại, giải tham chiếu
 │   ├── chatbot.py           # bộ điều phối
@@ -271,7 +288,7 @@ final-project/
 │   ├── 09-cai-thien-mo-hinh.md          # năm "đòn bẩy" cải thiện + ba ca sửa thật
 │   └── 10-word2vec-lab05.md             # Lab 05: có nên đưa Word2Vec vào bot? (không)
 ├── tests/test_vectorizer.py         # TF-IDF vs sklearn, BM25 vs tham chiếu
-├── tests/test_chatbot.py            # 34 kiểm thử hồi quy
+├── tests/test_chatbot.py            # 37 kiểm thử hồi quy
 ├── tests/test_rag.py                # 29 kiểm thử RAG (không cần GPU)
 ├── tests/test_word2vec.py           # 12 kiểm thử Word2Vec (gradient, kho đồ chơi)
 ├── tools/build_eval_sets.py         # sinh tập dev/test
@@ -366,7 +383,7 @@ TF-IDF (kiểm định dấu có cặp trên dev: 3 thắng / 3 thua / 106 hòa,
 Nguyên nhân có kiểm chứng: độ bão hòa tf của BM25 triệt tiêu mẹo lặp tiêu đề để
 tăng trọng số — MRR của BM25 tăng đều khi giảm bão hòa (tăng k1).
 
-**10. Kiểm thử hồi quy.** 34 test, mỗi cái ứng với một lỗi thật từng làm bot trả
+**10. Kiểm thử hồi quy.** 37 test, mỗi cái ứng với một lỗi thật từng làm bot trả
 lời sai mà không báo lỗi. Chúng đã bắt được hai lỗi thiết kế ngay lần chạy đầu.
 
 **11. Đã kiểm chứng vì sao KHÔNG sinh văn bản.** `src/generator.py` cài đặt
@@ -385,7 +402,10 @@ chép nguyên văn). Lựa chọn kiến trúc dựa trên số liệu, không p
    của Lab 05 để sửa hạn chế này — không được: kho không chứa chính những từ
    đồng nghĩa người dùng gõ ("hỏa tiễn", "thầy thuốc", "ô tô" đều 0 lần), nên
    Word2Vec tự huấn luyện không học được chúng. Chi tiết và số liệu:
-   [docs/10](docs/10-word2vec-lab05.md).
+   [docs/10](docs/10-word2vec-lab05.md). Bảng đồng nghĩa viết tay cũng không giúp
+   (docs/11). **Đã xử lý được một phần** bằng lớp tìm theo nghĩa tùy chọn (mô hình
+   embedding huấn luyện sẵn, docs/12): câu diễn đạt lại 14 → 18/28 — nhưng lõi tự
+   cài đặt vẫn không hiểu đồng nghĩa.
 2. **Không suy luận, không sinh văn bản, không diễn đạt lại** — bot lõi trích
    xuất 100%, chỉ trả về câu đã có sẵn trong corpus. Đây là giới hạn **kiến
    trúc**, đã kiểm chứng bằng thực nghiệm ở [docs/04](docs/04-thi-nghiem-sinh-van-ban.md).

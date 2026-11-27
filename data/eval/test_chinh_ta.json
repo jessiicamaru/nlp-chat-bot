@@ -1,0 +1,76 @@
+{
+ "meta": {
+  "split": "test_chinh_ta",
+  "source": "test.json",
+  "purpose": "biến thể chính tả (dấu kiểu mới, i/y, viết tách) của câu test; sinh tất định bằng tools/build_orthography_sets.py"
+ },
+ "retrieval": [
+  {
+   "query": "đại học Mĩ gửi thư mời nhập học không cần hồ sơ",
+   "gold_urls": [
+    "https://vnexpress.net/nham-mat-cung-do-dai-hoc-my-5116675.html"
+   ],
+   "gold_titles": [
+    "'Nhắm mắt cũng đỗ' đại học Mỹ"
+   ],
+   "style": "có dấu",
+   "original": "đại học Mỹ gửi thư mời nhập học không cần hồ sơ"
+  },
+  {
+   "query": "Thuỳ Linh thua ở Vietnam Open",
+   "gold_urls": [
+    "https://vnexpress.net/thuy-linh-bi-loai-ngay-vong-dau-vietnam-open-2026-5118512.html"
+   ],
+   "gold_titles": [
+    "Thùy Linh bị loại ngay vòng đầu Vietnam Open 2026"
+   ],
+   "style": "có dấu",
+   "original": "Thùy Linh thua ở Vietnam Open"
+  },
+  {
+   "query": "khoá 13 triệu SIM chưa xác thực",
+   "gold_urls": [
+    "https://vnexpress.net/khoa-thu-hoi-13-trieu-sim-di-dong-khong-xac-nhan-chinh-chu-5116179.html"
+   ],
+   "gold_titles": [
+    "Khóa, thu hồi 13 triệu SIM di động không xác nhận chính chủ"
+   ],
+   "style": "có dấu",
+   "original": "khóa 13 triệu SIM chưa xác thực"
+  },
+  {
+   "query": "du học mĩ tốn bn 1 năm",
+   "gold_urls": [
+    "https://vnexpress.net/chi-phi-du-hoc-my-vuot-100-000-usd-nam-o-15-truong-5114638.html"
+   ],
+   "gold_titles": [
+    "Chi phí du học Mỹ vượt 100.000 USD/năm ở 15 trường"
+   ],
+   "style": "teencode",
+   "original": "du học mỹ tốn bn 1 năm"
+  },
+  {
+   "query": "Mĩ tập trận trên quỹ đạo Apollo Maneuvers",
+   "gold_urls": [
+    "https://vnexpress.net/my-dien-tap-thuc-chien-lan-dau-tren-quy-dao-5118775.html"
+   ],
+   "gold_titles": [
+    "Mỹ diễn tập thực chiến lần đầu trên quỹ đạo"
+   ],
+   "style": "có dấu",
+   "original": "Mỹ tập trận trên quỹ đạo Apollo Maneuvers"
+  },
+  {
+   "query": "hàng bánh cuốn 15 nghìn trong ngõ Thuỵ Khuê",
+   "gold_urls": [
+    "https://vnexpress.net/hang-banh-cuon-vo-chong-ban-gia-15-000-dong-trong-ngo-o-ha-noi-5118028.html"
+   ],
+   "gold_titles": [
+    "Hàng bánh cuốn 'vợ chồng' bán giá 15.000 đồng trong ngõ ở Hà Nội"
+   ],
+   "style": "có dấu",
+   "original": "hàng bánh cuốn 15 nghìn trong ngõ Thụy Khuê"
+  }
+ ],
+ "out_of_scope": []
+}

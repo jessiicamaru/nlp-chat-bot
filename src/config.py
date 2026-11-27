@@ -265,6 +265,32 @@ RECOMMEND_WORDS = {
 }
 
 
+# ------------------------------------------------- CHUẨN HÓA CHÍNH TẢ --
+# "hoà"/"hòa", "thuỷ"/"thủy", "kĩ"/"kỹ", "ô tô"/"ôtô": CÙNG một từ, nhiều cách viết
+# (preprocess.normalize_orthography). Áp cho cả kho và câu hỏi. Đổi giá trị này
+# làm cache index hết hiệu lực (retriever.fingerprint).
+# Luật viết trước (tools/exp_orthography.py, data/eval/orthography_report.txt, docs/12):
+# bật nếu câu biến thể trên dev được trả lời đúng NHIỀU hơn. Kết quả: dev_chinh_ta
+# 8 -> 8/8, test_chinh_ta 5 -> 5/6 — không tăng (mỗi câu chỉ đổi một từ, các từ
+# còn lại đã đủ tìm ra bài), cũng không làm hỏng câu nào -> TẮT. Kết quả âm.
+ORTHOGRAPHY_ENABLED = False
+
+
+# ------------------------------------------ TÌM THEO NGHĨA (mở rộng Lab 10) --
+# Lớp TÙY CHỌN dùng sentence embedding huấn luyện sẵn (src/semantic.py) làm đường
+# dự phòng CUỐI cho câu diễn đạt lại. Mô hình tiền huấn luyện nên nằm ngoài lõi
+# "tự cài đặt" — như RAG, MẶC ĐỊNH TẮT; bật bằng `python src/cli.py --semantic`
+# hoặc `SEMANTIC=1 python src/api.py`.
+# Ngưỡng dò trên DEV (tools/exp_semantic.py, data/eval/semantic_report.txt, docs/12):
+# 0.65 cho điểm (đúng − sai − lọt) 202 -> 210 nên luật cho BẬT. Đầu-cuối trên TEST:
+# câu diễn đạt lại 14 -> 18/28, gõ sai 92 -> 96, tin tức 102 -> 103, nhưng từ chối
+# câu ngoài phạm vi 16 -> 15/24. Vẫn để mặc định tắt vì cần ~750 MB thư viện + mô hình
+# và nằm ngoài yêu cầu lõi tự cài đặt.
+SEMANTIC_ENABLED = False
+SEMANTIC_MODEL = "sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2"
+SEMANTIC_THRESHOLD = 0.65
+
+
 # ------------------------------------------------- BẢNG ĐỒNG NGHĨA (RASA 1) --
 # Mở rộng câu hỏi bằng bảng đồng nghĩa viết tay (data/resources/synonyms_vi.json,
 # lọc bằng tools/build_synonyms.py). Quyết định bằng luật viết TRƯỚC khi chạy

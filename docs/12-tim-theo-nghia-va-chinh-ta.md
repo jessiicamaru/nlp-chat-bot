@@ -1,0 +1,140 @@
+# 12. Tìm theo nghĩa (sentence embedding) và chuẩn hóa chính tả
+
+> Hai hướng thử sau docs/11 để xử lý "cùng một ý, khác chữ": **(1)** câu hỏi diễn
+> đạt lại / từ đồng nghĩa, bằng mô hình embedding huấn luyện sẵn; **(2)** cùng một
+> từ viết nhiều kiểu ("hoà" / "hòa", "kĩ" / "kỹ", "ô tô" / "ôtô"), bằng chuẩn hóa
+> chính tả tự cài đặt. Như mọi thay đổi trước: **luật viết trước khi chạy**, dò trên
+> DEV, báo cáo một lần trên TEST.
+
+## 0. Ví dụ khởi đầu: "xe hơi" và "ô tô"
+
+Người dùng hỏi "thị trường xe hơi" — bot từ chối. Kiểm tra kho cho thấy lý do không
+nằm ở từ đồng nghĩa:
+
+| cách viết | số bài chứa |
+|---|---|
+| "ô tô" (tách) | **0** |
+| "ôtô" (liền — kiểu VnExpress) | 23, nhưng chỉ nhắc thoáng qua (bài du lịch, robot...) |
+| "xe hơi" | 2 |
+
+Kho **không có bài nào về ô tô** (8 chuyên mục đã crawl không gồm mục "Xe"). Bot
+từ chối là **đúng**: hiểu đồng nghĩa hoàn hảo cũng không có bài để trả lời. Ví dụ
+này tách ra hai vấn đề khác nhau mà mục 1 và mục 2 xử lý riêng.
+
+## 1. Tìm theo nghĩa — sentence embedding (mở rộng Lab 10): kết quả DƯƠNG
+
+### 1.1. Vì sao cần mô hình huấn luyện sẵn
+
+Câu **diễn đạt lại** ("phi cơ phải đáp khẩn cấp cần biết gì" cho bài "5 điều cần
+biết khi máy bay hạ cánh khẩn") gần như không chung từ nào với bài: trên
+test_paraphrase bot chỉ trả lời đúng 13–14/28. Hai cách tự làm đều thất bại —
+Word2Vec tự huấn luyện (kho không chứa từ người dùng gõ, docs/10) và bảng đồng nghĩa
+(câu diễn đạt lại kể lại sự việc chứ không thay từng từ, docs/11). Cách còn lại là
+mô hình đã học nghĩa từ dữ liệu rất lớn: `paraphrase-multilingual-MiniLM-L12-v2` —
+đúng mô hình của phần mở rộng Lab 10 (`semantic_extension.py`), huấn luyện để hai câu
+cùng nghĩa có vector gần nhau, có tiếng Việt, chạy được trên CPU.
+
+### 1.2. Cài đặt (`src/semantic.py`)
+
+- Vector của mỗi bài = embedding của **tiêu đề + mô tả** (như Lab 10; mô hình chỉ đọc
+  ~128 token đầu). 532 bài × 384 chiều, cache ra `models/semantic_<hash>.npy`.
+- **Đường dự phòng CUỐI**, giống chống gõ sai: chỉ chạy khi TF-IDF và n-gram ký tự
+  đều từ chối; chấp nhận bài đầu nếu cosine embedding ≥ `SEMANTIC_THRESHOLD`. Câu
+  TF-IDF đã trả lời thì giữ nguyên. Câu trả lời **vẫn trích nguyên văn từ bài** — mô
+  hình chỉ giúp TÌM bài, không viết câu nào (khác RAG), và kèm lời nhắc "đây là bài
+  gần nghĩa nhất, bạn kiểm tra lại".
+- **Tùy chọn, mặc định tắt**: `python src/cli.py --semantic`, `SEMANTIC=1 python
+  src/api.py`. Tắt thì bot không import thư viện, không tải mô hình (có kiểm thử
+  hồi quy canh điều này); thiếu thư viện thì lớp này tự tắt, bot chạy tiếp.
+
+### 1.3. Chẩn đoán trên DEV
+
+| | |
+|---|---|
+| R@1 chỉ dùng embedding — câu từ khóa | 74,6% (TF-IDF: 97%) |
+| R@1 chỉ dùng embedding — câu diễn đạt lại | **89,5%** (17/19; TF-IDF: 58%) |
+| điểm embedding của bài đúng | trung vị 0,718, p10 0,541 |
+| điểm embedding của câu ngoài phạm vi | trung vị 0,410, p90 0,473, max 0,602 |
+
+Embedding **thua** TF-IDF trên câu từ khóa nhưng **thắng hẳn** trên câu diễn đạt lại —
+hai phương pháp bổ sung cho nhau, đúng lý do để dùng nó làm đường dự phòng thay vì thay
+thế. Khác Word2Vec trung bình (docs/10, câu ngoài phạm vi đạt tới 0,842), điểm câu
+ngoài phạm vi ở đây tách khỏi bài đúng đủ rõ để làm ngưỡng từ chối.
+
+### 1.4. Dò trên DEV, báo cáo trên TEST
+
+Luật viết trước (`tools/exp_semantic.py`): trên DEV gộp 4 tập, điểm = đúng − sai −
+câu ngoài phạm vi bị trả lời; chọn ngưỡng có điểm cao nhất (hòa lấy ngưỡng cao hơn);
+bật nếu hơn hẳn khi tắt. Kết quả: ngưỡng **0,65**, điểm **202 → 210** -> luật cho BẬT.
+
+| (`data/eval/semantic_report.txt`) | DEV tắt → bật | TEST tắt → bật |
+|---|---|---|
+| câu từ khóa — trả lời đúng | 111 → 112 / 114 | 107 → 110 / 122 |
+| câu diễn đạt lại — trả lời đúng | 7 → 11 / 19 | **13 → 18 / 28** |
+| câu gõ sai — trả lời đúng | 98 → 102 / 114 | 95 → 100 / 122 |
+| trả lời SAI bài (cộng các tập) | 12 → 13 | 18 → 18 |
+| câu ngoài phạm vi bị trả lời | 2 → 2 / 36 | 3 → 4 / 24 |
+
+Câu lọt mới trên TEST: "cách trồng rau muống trên sân thượng" (0,680). Đầu-cuối qua
+`bot.respond()` (`data/eval/semantic_e2e.txt`): câu diễn đạt lại **14 → 18/28**, gõ sai
+92 → 96, tin tức 102 → 103, câu ngoài phạm vi bị từ chối 16 → 15/24.
+
+### 1.5. Quyết định
+
+Theo luật, lớp này **đáng bật** — lần đầu một hướng xử lý "khác chữ, cùng nghĩa" có
+lợi đo được sau Word2Vec và bảng đồng nghĩa. Nhưng nó cần ~750 MB (PyTorch CPU +
+sentence-transformers + mô hình) và là mô hình tiền huấn luyện, nằm ngoài yêu cầu lõi
+tự cài đặt. Vì vậy: **mặc định tắt, bật bằng cờ** — cùng vị trí với RAG, nhưng khác
+RAG ở chỗ đã chứng minh được là có lợi mà không tăng số câu trả lời sai. Muốn dùng làm
+mặc định chỉ cần đặt `SEMANTIC_ENABLED = True`.
+
+Ví dụ "thị trường xe hơi" (mục 0) bật lớp này vẫn bị từ chối — đúng, vì kho không có
+bài về ô tô.
+
+## 2. Chuẩn hóa chính tả — kết quả âm
+
+### 2.1. Vấn đề
+
+Kho VnExpress viết rất nhất quán: dấu thanh **kiểu cũ** ("hòa" 129 lần, "hoà" 1;
+"thủy" 79, "thuỷ" 0; "khỏe" 164, "khoẻ" 0), "kỹ / lý / mỹ" với **y**, "sĩ" với **i**,
+"ôtô" viết **liền**. Người dùng thật thì không: Unikey "đặt dấu kiểu mới" và nhiều
+bàn phím điện thoại cho ra "hoà", "thuỷ", "khoẻ"; nhiều người gõ "kĩ", "lí", "ô tô".
+Với TF-IDF, "hoà" và "hòa" là hai term khác nhau.
+
+### 2.2. Cài đặt (`preprocess.normalize_orthography`)
+
+- **Vị trí dấu thanh:** cụm oa / oe / uy ở **cuối âm tiết** đưa dấu về nguyên âm đầu
+  ("hoà" -> "hòa", "thuỷ" -> "thủy", "uỷ ban" -> "ủy ban"). Không đổi khi có phụ âm
+  cuối ("hoàn" giữ nguyên — hai kiểu đều viết như nhau) và không áp sau "q" ("quý"
+  giữ nguyên, vì "qu" là một phụ âm).
+- **i / y và viết liền / tách:** chỉ các cặp chắc chắn cùng một từ, chiều đổi theo
+  dạng phổ biến trong kho: kĩ -> kỹ, lí -> lý, mĩ -> mỹ, quí -> quý, sỹ -> sĩ,
+  ô tô -> ôtô, ti vi -> tivi, e-mail -> email.
+- Áp trong `normalize_basic`, tức cho **cả kho và câu hỏi**; cờ `ORTHOGRAPHY_ENABLED`
+  nằm trong chữ ký cache index.
+
+### 2.3. Đánh giá
+
+Tập đánh giá hiện có đều viết theo kiểu của kho, nên không đo được lỗi này.
+`tools/build_orthography_sets.py` sinh **biến thể chính tả** của câu dev/test bằng
+phép ngược của bộ chuẩn hóa (tất định): dev 8 câu, test 6 câu (chỉ những câu chứa từ
+bị ảnh hưởng). Luật viết trước: bật nếu câu biến thể trên dev được trả lời đúng
+nhiều hơn, và không tập dev nào kém đi.
+
+| (`data/eval/orthography_report.txt`) | Tắt | Bật |
+|---|---|---|
+| dev_chinh_ta — trả lời đúng | 8/8 | 8/8 |
+| dev từ khóa / diễn đạt lại / gõ sai — trả lời đúng | 111 / 7 / 98 | 111 / 7 / 98 |
+| dev ngoài phạm vi — bị chặn | 36/38 | 36/38 |
+| test_chinh_ta — trả lời đúng | 5/6 | 5/6 |
+
+**Quyết định: TẮT** (`ORTHOGRAPHY_ENABLED = False`). Không có hại, nhưng cũng không
+có lợi đo được: trong các câu biến thể, chỉ **một** từ đổi cách viết ("Mĩ", "tiêu
+hoá", "Thuỳ"), các từ còn lại đã đủ để TF-IDF tìm đúng bài — và nếu không đủ thì
+đường dự phòng n-gram ký tự (docs/09) vốn đã gần với lỗi kiểu này.
+
+**Giới hạn của kết luận:** tập biến thể nhỏ và "dễ" — sinh từ câu dài vài từ. Câu
+**rất ngắn** mà từ bị ảnh hưởng là từ khóa duy nhất ("thuỷ điện", "hoà bình") mới
+là nơi chuẩn hóa có thể tạo khác biệt; chưa có tập đánh giá cho loại câu đó, và
+viết thêm sau khi đã thấy kết quả thì không còn là phép đo công bằng. Mã được giữ
+lại để thí nghiệm tái lập được và để bật nhanh nếu có dữ liệu người dùng thật.
