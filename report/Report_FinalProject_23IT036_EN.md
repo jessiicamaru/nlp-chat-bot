@@ -8,8 +8,8 @@
 | **Student ID** | 23IT036 |
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
-| **Project period** | 2026-09-10 – 2026-09-13 (19 commits) |
-| **Deliverables** | source code, executed report notebook (86 cells, 0 errors), 7 technical documents, 95 automated tests, Colab notebook for the RAG experiment |
+| **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-27 (29 commits total, Appendices G–I) |
+| **Deliverables** | source code, executed report notebook, 11 technical documents, 148 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -37,8 +37,18 @@ answers 9/33 → 19/33, p = 0.006) but **not more truthful** (answers containing
 4/33), and is worse than the extractive bot on false premises that contain no numbers. The submitted
 chatbot is therefore the extractive one; RAG is kept as an optional extension, disabled by default.
 
-**Keywords:** Vietnamese chatbot, TF-IDF, BM25, Naive Bayes, lexical normalization, teencode,
-information retrieval, RAG, PhoGPT, held-out evaluation, negative results.
+**Post-submission update (Appendices G–I).** The corpus was re-crawled to 532 articles, and three bugs exposed by
+real data changes were fixed (freshness ranking, misspellings, bare proper-name queries — Appendix G). Lab 05's
+Word2Vec was implemented from scratch and measured: no better than TF-IDF, not added (Appendix H). A review of Labs
+06–10 and the two RASA exercises (Appendix I) moved the intent classifier to **character n-grams (Lab 09) + a
+from-scratch Logistic Regression (Lab 06)**, selected on DEV, raising TEST intent accuracy from **61.5% to 80.8%**
+(16 → 21/26; 5 fixed, 0 broken) at the cost of out-of-scope refusals dropping 19 → 16/24; it also added
+**similar-article recommendation** (Lab 10 / RASA 3) and **ordinal references** ("summarize the second article").
+A hand-written synonym table (RASA 1) produced another negative result and is disabled.
+
+**Keywords:** Vietnamese chatbot, TF-IDF, BM25, Naive Bayes, Logistic Regression, character n-grams, lexical
+normalization, teencode, information retrieval, content-based recommendation, RAG, PhoGPT, held-out evaluation,
+negative results.
 
 ---
 
@@ -1162,13 +1172,16 @@ but 7 with wrong indices, v2 does not ask for citations; latency — v2 1.18 s (
 
 ### 10.1. Limitations
 
-1. **No synonym understanding** — TF-IDF matches surface forms ("xe hơi" does not find "ô tô").
+1. **No synonym understanding** — TF-IDF matches surface forms ("xe hơi" does not find "ô tô"). Both self-trained
+   Word2Vec (Appendix H) and a hand-written synonym table (Appendix I.4) were tried; neither increased correct answers.
 2. **The core is 100% extractive**, without reasoning or paraphrasing; the RAG layer paraphrases but is not more
    truthful.
 3. **Static knowledge base**, updated by re-crawling and rebuilding the index (every term's IDF changes).
-4. **The intent classifier is the weakest component** (61.5%): short colloquial inputs fall below threshold; two
-   intents overlap; confirmation questions ("..., right?") are misrouted.
-5. **Reference resolution anchors only to the latest turn** ("the second article" is unresolved).
+4. **Intent classifier** — weakest component of the submitted version (61.5%); 80.8% after Appendix I thanks to
+   character n-grams, but the TEST intent set has only 26 queries (CI 62–91%), and character n-grams pull a few
+   out-of-scope "how to ..." questions into the `huong_dan` (help) intent (end-to-end refusals 19 → 16/24).
+5. **Reference resolution** — ordinal references into the list just shown now work (Appendix I.5), but lists from
+   earlier turns and content-based references ("the iPhone one") are not resolved.
 6. **No detection of contradictions between articles**; freshness only breaks ties, so a much more relevant old
    article still wins.
 7. **A 16-point component → end-to-end gap** caused by the acceptance threshold.
@@ -1180,7 +1193,8 @@ but 7 with wrong indices, v2 does not ask for citations; latency — v2 1.18 s (
 
 | Direction | Technique | Expected benefit |
 |---|---|---|
-| Intent classifier | More patterns for short and confirmation questions; probability calibration instead of a hard threshold; measure on a fresh test set | Fix the biggest weakness |
+| Intent classifier | ~~character n-grams + Logistic Regression~~ (done, Appendix I.3); next: add "how to ..." out-of-scope queries to DEV and re-tune; probability calibration | Remove the 19 → 16/24 refusal trade-off |
+| Retrieval evaluation | Manual 0/1/2 grades + Precision@k (Lab 10) — sheet generated (Appendix I.6), not yet graded | Correct measurement as URL gold labels age |
 | Sentence selection | More sentences / prefer sentences containing the question's entities and numbers | Fix the "iPhone colors" case for both bot and RAG |
 | Synonyms | Embeddings (Word2Vec/PhoBERT) combined with TF-IDF | Fix limitation 1 |
 | BM25F | Per-field tf saturation | Give BM25 a real chance, replacing title repetition |
@@ -1206,6 +1220,12 @@ clear, data-backed conclusion: the generative model makes answers **more natural
 extractive system. Because a news chatbot must put truthfulness before fluency, the submitted product is the extractive
 chatbot; RAG remains an optional extension, disabled by default.
 
+After submission, the same procedure was applied to the techniques of Labs 05–10 and the RASA exercises
+(Appendices H, I): each technique was implemented from scratch, checked against a reference library, and **kept or
+dropped by a rule written before running it**. Two changes were kept (character n-gram + Logistic Regression intent:
+61.5% → 80.8%; similar-article recommendation and ordinal references), two negative results were recorded (Word2Vec,
+synonym table), and one trade-off was reported rather than hidden (out-of-scope refusals 19 → 16/24).
+
 ---
 
 ## 12. Statement on the Use of AI Tools
@@ -1217,6 +1237,11 @@ Colab rather than automating it, running the Colab notebooks, reviewing and push
 **manual grades for RAG answers** (Sections 6.5, 8.8) were produced by the AI assistant by checking each claim against the
 full source article; the grade files are stored publicly in the repository so they can be re-checked, and they should be
 verified by an independent grader before being treated as definitive.
+
+In the post-submission work (Appendix I), the synonym table was written by the AI assistant, which had seen 6
+queries of `test_paraphrase` beforehand; TEST results are therefore also reported without those 6 queries. The
+Precision@k grading sheet (Appendix I.6) is **deliberately left blank** for the student to grade — the assistant did not
+fill in labels.
 
 ---
 
@@ -1250,16 +1275,23 @@ verified by an independent grader before being treated as definitive.
 
 ### Appendix A — Current Hyper-Parameters
 
+Values in `src/config.py` after Appendix I (submitted version: intent NB / word / threshold 0.25 / w 1.0; α 0.6; BM25 k1 8.0).
+
 | Constant | Value | Source |
 |---|---|---|
 | `RETRIEVAL_THRESHOLD` | 0.13 (plain cosine) | tuned on DEV |
-| `INTENT_THRESHOLD` | 0.25 | tuned on DEV |
-| `INTENT_W_NB` | 1.0 (plain NB) | tuned on DEV |
+| `INTENT_MODEL`, `INTENT_FEATURES`, `INTENT_C` | `logreg`; `char` (character 2–5-grams); 10.0 | tuned on DEV (Appendix I.3) |
+| `INTENT_THRESHOLD` | 0.40 | tuned on DEV |
+| `INTENT_W_NB` | 0.8 (model probability) + 0.2 (cosine to patterns) | tuned on DEV |
 | `CATEGORY_SCOPED_THRESHOLD_FACTOR` | 0.6 | set by hand (too few category queries in DEV) |
-| `FRESHNESS_ALPHA` | 0.6 | tuned on DEV |
+| `FRESHNESS_REFERENCE` | `candidates` (competing articles) | Appendix G.1 |
+| `FRESHNESS_ALPHA` | 0.3 | tuned on DEV |
 | `FRESHNESS_HALFLIFE_DAYS` | 3.0 | tuned on DEV |
+| `FUZZY_THRESHOLD`, `FUZZY_CHAR_N` | 0.52; 3 | tuned on DEV (Appendix G.2) |
+| `SIMILAR_TOP_K`, `SIMILAR_MIN_SCORE` | 3; 0.05 | set by hand (no "similar article" labels) |
+| `SYNONYMS_ENABLED` | False | pre-registered rule, Appendix I.4 |
 | `RANKING_METHOD` | `tfidf` | sign test on DEV |
-| `BM25_K1`, `BM25_B` | 8.0; 0.9 | best BM25 configuration on DEV |
+| `BM25_K1`, `BM25_B` | 2.0; 0.9 | best BM25 configuration on DEV |
 | `TOP_K` | 3 | — |
 | `TFIDF_NGRAM_RANGE`, `MIN_DF`, `MAX_DF` | (1,2); 1; 0.85 | — |
 | `TITLE_WEIGHT`, `DESC_WEIGHT` | 3; 2 | — |
@@ -1321,6 +1353,10 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 4 | Premise-guard false-alarm measurement (no LLM) | No |
 | 5 | Re-measurement after fixing unit-aware number matching | No |
 | 6 | RAG run 3 (code frozen at `fe10190`) | No — reporting only |
+| 7–8 | Branch `cap-nhat-du-lieu`: re-measured on the 532-article corpus (`_v4.txt`, `_v5.txt`, Appendix G) | No |
+| 9 | Branch `cai-tien-tu-labs`: logreg / character n-gram intent (`_v6.txt`, Appendix I.3) | No — the refusal trade-off is reported, not re-tuned |
+| 10 | Synonym table on/off (`synonyms_report.txt`, Appendix I.4) | No — already decided OFF on DEV |
+| 11 | End-to-end before/after the intent configuration (`intent_e2e_before_after.txt`) | No |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1332,13 +1368,16 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 
-python tests/test_vectorizer.py     # 45 TF-IDF/BM25 checks
-python tests/test_chatbot.py        # 21 regression tests
+python tests/test_vectorizer.py     # 73 checks: TF-IDF / BM25 / char n-grams / Logistic Regression vs sklearn
+python tests/test_chatbot.py        # 34 regression tests
 python tests/test_rag.py            # 29 RAG tests (no GPU)
+python tests/test_word2vec.py       # 12 Word2Vec tests (Appendix H)
 python src/evaluate.py              # tune on DEV, report on TEST
 python src/normalizer.py            # learn + evaluate the teencode lexicon
 python src/generator.py             # n-gram experiment
 python tools/rescore_rag_run.py data/eval/rag/run3_test_results.json   # re-score RAG run 3
+python tools/exp_synonyms.py        # synonym-table experiment (Appendix I.4)
+python tools/relevance_eval.py make # manual Precision@k sheet; after grading: score (Appendix I.6)
 
 python src/cli.py                   # terminal chat
 python src/api.py                   # web demo at http://127.0.0.1:8000
@@ -1353,18 +1392,29 @@ RAG: run `python tools/build_rag_notebook.py` and `python tools/make_colab_bundl
 |---|---|
 | `data/eval/tuned_params.json` | parameters tuned on DEV |
 | `data/eval/test_results.json` | TEST figures |
-| `data/eval/test_report_v1..v3.txt` | full report for each test-set view |
+| `data/eval/test_report_v1..v6.txt` | full report for each test-set view |
+| `data/eval/synonyms_report.txt` | synonym-table experiment (Appendix I.4) |
+| `data/eval/intent_e2e_before_after.txt` | end-to-end before/after the intent configuration (Appendix I.3) |
+| `data/eval/relevance_pool.csv` | manual Precision@k sheet, not yet graded (Appendix I.6) |
+| `data/resources/synonyms_vi.json` | synonym table (disabled) |
 | `data/eval/rag/run1_results.json`, `run1_samples.csv` | RAG run 1 |
 | `data/eval/rag/run2_results.json`, `run2_samples.csv` | RAG run 2 |
 | `data/eval/rag/run3_test_results.json`, `run3_test_samples.csv` | RAG run 3 (TEST) |
 | `data/eval/rag/run*_rescored.csv` | re-scored with the current code |
 | `data/eval/rag/run3_annotation.csv`, `run3_trap_annotation.csv` | run-3 manual grades |
 | `data/eval/rag/dev_traps.json`, `test_traps.json` | trap sets |
-| `notebooks/FinalProject_Chatbot_23IT036.ipynb` | report notebook (86 cells, executed) |
+| `notebooks/FinalProject_Chatbot_23IT036.ipynb` | report notebook (executed; Part K2 = Appendix I) |
 | `notebooks/RAG_PhoGPT_Colab.ipynb` | Colab notebook for RAG |
-| `docs/01..07` | technical documents by topic |
+| `docs/01..11` | technical documents by topic (`docs/11` = Appendix I) |
 
-### Appendix F — The 21 Regression Tests
+### Appendix F — Regression Tests
+
+The submitted version had the 21 tests below. Appendix G added 5 (`crawl_them_bai_khong_lien_quan_khong_doi_thu_hang`,
+`rank_va_search_cung_mot_cach_tinh_diem`, `go_sai_chinh_ta_van_tim_duoc`, `go_dung_khong_di_duong_du_phong`,
+`tu_vo_nghia_khong_lot_qua_du_phong`); Appendix I added 8 (`goi_y_bai_tuong_tu_theo_bai_vua_xem`,
+`goi_y_khi_chua_xem_bai_nao`, `goi_y_kem_chu_de_van_tra_loi_cau_hoi`, `similar_khop_cosine_va_bo_chinh_no`,
+`nhan_dien_so_thu_tu`, `chon_bai_theo_so_trong_danh_sach`, `goi_y_tuong_tu_cho_bai_thu_hai`,
+`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`) — 34 in total. The 21 original tests:
 
 `regex_bat_duoc_phan_tram`, `nhan_dien_cau_khong_dau`, `cau_khong_dau_khong_qua_word_tokenize`,
 `loc_tu_khung_khong_lam_rong_query`, `tu_khung_chi_co_mot_nguon_duy_nhat`, `teencode_duoc_chuan_hoa`,
@@ -1519,5 +1569,116 @@ paraphrase set is small (wide confidence intervals), only Lab 05's averaging
 scheme was tried, and only vectors trained on our own corpus. Promising directions
 are embeddings pretrained on a very large Vietnamese corpus, character n-gram
 vectors (fastText), or applying embeddings to **intent classification** — exactly
-the "bridge to Session 6" that Lab 05 sets up, and the project's weakest component
-(61.5%).
+the "bridge to Session 6" that Lab 05 sets up, and the weakest component of the
+submitted version (61.5%) — Appendix I.3 took the character n-gram route instead of
+embeddings and raised it to 80.8%.
+
+---
+
+### Appendix I — Applying Labs 06–10 and the RASA Exercises (branches `cai-tien-tu-labs`, `hieu-so-thu-tu`)
+
+All ten labs and the two RASA exercises were reviewed against the project, the missing parts were implemented, and
+every change was kept or dropped by a **rule written before running it** — tuned on DEV, reported once on TEST, as in
+Section 6.4. Details and raw figures: `docs/11-cai-tien-tu-labs.md`, `data/eval/test_report_v6.txt`.
+
+**I.1. Mapping.**
+
+| Lab | Content | Used in the project |
+|---|---|---|
+| 01 | sentence/word segmentation, NER, Regex | `entities.py`, `retriever.py`, `dialogue.parse_ordinal` |
+| 02 | crawling with requests + BeautifulSoup | `crawler.py`, daily crawl (Appendix G) |
+| 03 | `preprocess_vi(text, config)` | `preprocess.py`, two configurations |
+| 04 | BoW / n-grams / TF-IDF / cosine | `vectorizer.py`, from scratch |
+| 05 | Word2Vec | from scratch, experiment only, **not** in the bot (Appendix H) |
+| 06 | NB / Logistic Regression / Linear SVM, Dummy baseline | **from-scratch softmax Logistic Regression**; Dummy baseline in the TEST report |
+| 07 | macro-F1, confusion matrix, per-item before/after | `evaluate.py`: intent confusion matrix, fixed / new_errors / still_wrong |
+| 08 | CNN / LSTM | **not used** — 176 intent patterns are too few; the core must be from scratch |
+| 09 | intent via TF-IDF **character n-grams** + LR; slots; dialogue state | character 2–5-grams for intent (in use); `DialogueState` |
+| 10 | search, **recommend**, Precision@k with manual grades | `retriever.similar`; `tools/relevance_eval.py` |
+| RASA 1 | intents / entities / slots / stories / **synonyms** | synonym table (tried, disabled) |
+| RASA 3 | custom action recommending movies with TF-IDF + cosine | exactly the "similar articles" feature |
+
+The project does not use Rasa (Rasa performs all NLU, contrary to the from-scratch requirement) but has every
+equivalent component: `nlu.yml` ↔ `intents_vi.json`; NLU pipeline ↔ `intent_classifier.py`; entity extractor ↔
+`entities.py`; slots ↔ `DialogueState`; `responses` ↔ `responses` in the JSON; custom actions ↔ the `_act_*` methods
+of `chatbot.py`; stories/rules ↔ the routing rules in `respond()`.
+
+**I.2. Verified implementation.** `SoftmaxRegression` minimizes
+$C\sum_i s_i(-\log P(y_i\mid x_i)) + \tfrac12\lVert W\rVert^2$ with L-BFGS (`class_weight="balanced"`, unpenalized
+intercept); its probabilities match `sklearn.linear_model.LogisticRegression` to < $10^{-5}$ on 8 configurations.
+`char_ngram_doc` matches sklearn's `analyzer="char_wb", ngram_range=(2, 5)` on every test case.
+
+**I.3. Intent: character n-grams + Logistic Regression.** Grid {NB, logreg C=1, logreg C=10} × {word, char,
+word+char} × w × threshold, selected by the unchanged criterion (mean of accuracy and safety on DEV):
+
+| best configuration per row (DEV) | accuracy | safety | mean |
+|---|---|---|---|
+| NB / word (submitted) | 88.9% | 84.4% | 86.6% |
+| NB / char | 88.9% | 95.6% | 92.3% |
+| logreg C=10 / word | 77.8% | 90.6% | 84.2% |
+| **logreg C=10 / char, w 0.8, threshold 0.40** | **93.3%** | **91.9%** | **92.6%** |
+| logreg C=10 / word + char | 95.6% | 89.4% | 92.5% |
+
+All configurations with character n-grams sit within 92.3–92.6%: the **character features** make the difference,
+while NB vs logreg barely matters; logreg on words alone is worse than NB. On TEST (once):
+
+| | Before (NB / word / 0.25) | After (logreg / char / 0.40) |
+|---|---|---|
+| Intent accuracy | 16/26 (61.5%) | **21/26 (80.8%)**, CI 62–91% |
+| Intent macro-F1 | — | 0.915 |
+| Component safety | 142/152 | 142/152 |
+| Dummy baseline (always `chao_hoi`) | 2/26 | 2/26 |
+| End-to-end: news question → correct article | 101/122 | **102/122** |
+| End-to-end: misspelled question → correct article | 90/122 | **92/122** |
+| End-to-end: out-of-scope → refused | **19/24** | 16/24 |
+
+Per item: 5 fixed ("ừm", "liệt kê các chủ đề đi", "trả lời như không", "thanks nhé", "dữ liệu của bạn lấy ở đâu"),
+0 broken, 5 still wrong (sign test p = 0.062 — 26 queries are too few to be sure). **Trade-off:** three out-of-scope
+questions ("how to make a sandwich", "how to keep betta fish", "what is today's lunar date") now receive canned
+text (the help message / corpus statistics) instead of a refusal — none states false information, but each is
+still a misplaced answer. The configuration is kept because it was fixed on DEV; re-tuning after seeing TEST would
+turn TEST into DEV. The fix is listed in Section 10.2.
+
+**I.4. Synonym table (RASA 1) — a negative result.** Word2Vec failed because the words users type are absent from
+the corpus (Appendix H.4); a hand-written table only needs the **target** word in the corpus. 60 general pairs,
+automatically filtered to 55 whose target appears in ≥ 2 articles; a query containing a source word gets the target
+word **appended**. Pre-registered rule: enable if, on DEV, correctly answered paraphrase queries increase while keyword
+and out-of-scope results do not get worse.
+
+| | Off | On |
+|---|---|---|
+| dev_paraphrase — correctly answered | 7/19 | 7/19 |
+| dev_paraphrase — R@1 (no threshold) | 11/19 | 13/19 |
+| dev keyword — correct; out-of-scope blocked | 111/114; 34/36 | 111/114; 34/36 |
+| test_paraphrase — correct (all 28 / without the 6 seen) | 13 / 11 | 12 / 10 |
+
+The table moves the right article to rank 1 for 2 queries but their cosine stays below the acceptance threshold, so
+users get no extra answers; on TEST it breaks one query ("hỏa tiễn dùng lại được" + "tên lửa" drifts to another
+missile article) → **disabled**. Same conclusion as Appendix H: paraphrases *re-describe* the event and share almost
+no words with the article, so word-level synonyms cannot rescue them.
+
+**I.5. Similar articles and ordinal references.**
+- `retriever.similar(doc_id)` (Lab 10 recommend, RASA 3): cosine between one article's TF-IDF vector and all others,
+  reusing the cached index matrix (the RASA 3 exercise rebuilds TF-IDF on every request), excluding the article
+  itself and duplicate titles. New intent `bai_tuong_tu` (12 patterns). A request without a topic ("any similar
+  articles?") uses the article just shown; a request with a topic ("anything like the iPhone 18 story?") is answered
+  by normal retrieval plus a list of similar articles — so a misclassification still yields the right answer.
+- `dialogue.parse_ordinal` (Regex, Lab 01) + `DialogueState.pick` (state, Lab 09): "tóm tắt bài thứ hai"
+  (summarize the second article), "link bài số 3", "bài cuối", including unaccented input; a bare "thứ 2" is not
+  matched (it usually means Monday). It fires only when a list has been shown and the rest of the sentence has no
+  topic of its own — "tin thứ hai tuần này có gì" (news this Monday) stays a normal query. Out-of-range numbers make
+  the bot list the articles again.
+
+Neither feature changes the TEST figures (every test query runs in a fresh conversation); `tools/stress_test.py`
+(136 queries) gives identical output before and after. 8 new regression tests (Appendix F).
+
+**I.6. Evaluation with manual grades (Lab 10).** URL gold labels age as the corpus grows (newer articles about the
+same event are also correct but count as wrong). `tools/relevance_eval.py make` samples a fixed 30 TEST queries and
+writes their top-5 to `data/eval/relevance_pool.csv` (150 rows; the 30 gold-URL rows are pre-filled with 2, **120 rows
+left blank for a human grader**, 0/1/2); `score` computes P@1/3/5 and compares them with URL-based R@k. **Not yet
+graded** at the time of writing.
+
+**I.7. Not done.** CNN/LSTM (Lab 08) — the intent data is too small, and Lab 08 itself shows CNN merely matching
+TF-IDF + SVM; slot filling (Lab 09, RASA 1) — a news bot has no mandatory information to ask for; semantic search with
+sentence embeddings (Lab 10 extension) — needs a pretrained model; if done, it would be like RAG: optional, disabled
+by default.

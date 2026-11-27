@@ -8,8 +8,8 @@
 | **Mã số sinh viên** | 23IT036 |
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
-| **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy (86 ô, 0 lỗi), 7 tài liệu kỹ thuật, 95 kiểm thử tự động, notebook Colab cho RAG |
+| **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 27/11/2026 (tổng 29 commit, Phụ lục G–I) |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 11 tài liệu kỹ thuật, 148 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -38,8 +38,20 @@ nhưng **không trung thực hơn** (câu chứa thông tin sai 3/33 → 4/33), 
 trích xuất với giả định sai không chứa con số. Do đó chatbot nộp bài là bản trích xuất;
 RAG được giữ như một lớp mở rộng tùy chọn, mặc định tắt.
 
-**Từ khóa:** chatbot tiếng Việt, TF-IDF, BM25, Naive Bayes, chuẩn hóa từ vựng, teencode,
-truy hồi thông tin, RAG, PhoGPT, đánh giá tách tập, kết quả âm.
+**Cập nhật sau khi nộp (Phụ lục G–I).** Kho được crawl thêm lên 532 bài và ba lỗi lộ ra
+khi dữ liệu thật thay đổi đã được sửa (xếp hạng độ mới, gõ sai chính tả, câu chỉ có tên
+riêng — Phụ lục G). Word2Vec của Lab 05 được tự cài đặt và đo: không hơn TF-IDF, không
+đưa vào bot (Phụ lục H). Đối chiếu lại toàn bộ Lab 06–10 và hai bài RASA (Phụ lục I):
+bộ phân loại ý định chuyển sang **n-gram ký tự (Lab 09) + Logistic Regression tự cài đặt
+(Lab 06)**, chọn trên DEV, đưa độ chính xác intent trên TEST từ **61,5% lên 80,8%**
+(16 → 21/26, sửa 5 câu, làm hỏng 0) — đổi lại tỷ lệ từ chối câu ngoài phạm vi giảm
+19 → 16/24; thêm **gợi ý bài tương tự** (Lab 10 / RASA 3) và **chọn bài theo số thứ tự**
+("tóm tắt bài thứ hai"); một bảng đồng nghĩa viết tay (RASA 1) cho thêm một kết quả âm và
+được tắt.
+
+**Từ khóa:** chatbot tiếng Việt, TF-IDF, BM25, Naive Bayes, Logistic Regression, n-gram ký
+tự, chuẩn hóa từ vựng, teencode, truy hồi thông tin, gợi ý nội dung, RAG, PhoGPT, đánh giá
+tách tập, kết quả âm.
 
 ---
 
@@ -1162,13 +1174,17 @@ cầu trích dẫn; độ trễ — v2 1,18 s (p90 3,07 s), v1 1,49 s (p90 4,00 
 
 ### 10.1. Hạn chế
 
-1. **Không hiểu từ đồng nghĩa** — TF-IDF so khớp mặt chữ ("xe hơi" không tìm ra "ô tô").
+1. **Không hiểu từ đồng nghĩa** — TF-IDF so khớp mặt chữ ("xe hơi" không tìm ra "ô tô"). Đã thử
+   Word2Vec tự huấn luyện (Phụ lục H) và bảng đồng nghĩa viết tay (Phụ lục I.4): cả hai đều không
+   tăng số câu trả lời đúng.
 2. **Lõi trích xuất 100%**, không suy luận hay diễn đạt lại; lớp RAG diễn đạt lại được nhưng không trung
    thực hơn.
 3. **Kho tri thức tĩnh**, cập nhật bằng cách crawl lại và dựng lại index (IDF của mọi term đổi theo).
-4. **Intent classifier yếu nhất** (61,5%): câu ngắn đời thường dưới ngưỡng; hai intent chồng lấn; câu hỏi
-   xác nhận "...đúng không" bị định tuyến nhầm.
-5. **Tham chiếu chỉ neo lượt gần nhất** ("bài thứ hai ấy" chưa giải được).
+4. **Intent classifier** — bản nộp yếu nhất (61,5%); sau Phụ lục I lên 80,8% nhờ n-gram ký tự, nhưng tập
+   test intent chỉ 26 câu (KTC 62–91%), và n-gram ký tự kéo vài câu ngoài phạm vi có chữ "hướng dẫn" về
+   intent `huong_dan` (từ chối đầu-cuối 19 → 16/24).
+5. **Tham chiếu** — đã chọn được bài theo số thứ tự trong danh sách vừa hiện (Phụ lục I.5), nhưng chưa
+   quay lại danh sách của các lượt trước và chưa hiểu tham chiếu theo nội dung ("bài về iPhone ấy").
 6. **Không phát hiện mâu thuẫn giữa các bài**; độ mới chỉ phá thế hòa, bài cũ liên quan vượt trội vẫn thắng.
 7. **Khoảng cách thành phần → đầu-cuối** 16 điểm do ngưỡng chấp nhận.
 8. **Tầng chọn câu** có thể bỏ sót câu chứa đáp án.
@@ -1179,7 +1195,8 @@ cầu trích dẫn; độ trễ — v2 1,18 s (p90 3,07 s), v1 1,49 s (p90 4,00 
 
 | Hướng | Kỹ thuật | Kỳ vọng |
 |---|---|---|
-| Intent classifier | Thêm pattern cho câu ngắn và câu xác nhận; hiệu chỉnh xác suất thay ngưỡng cứng; đo trên tập test mới | Sửa điểm yếu lớn nhất |
+| Intent classifier | ~~n-gram ký tự + Logistic Regression~~ (đã làm, Phụ lục I.3); tiếp: thêm câu ngoài phạm vi kiểu "hướng dẫn / cách ..." vào DEV rồi dò lại; hiệu chỉnh xác suất | Gỡ đánh đổi từ chối 19 → 16/24 |
+| Đánh giá truy hồi | Chấm tay 0/1/2 + Precision@k (Lab 10) — bảng đã sinh (Phụ lục I.6), chưa chấm | Đo đúng khi nhãn vàng URL cũ dần |
 | Tầng chọn câu | Tăng số câu / ưu tiên câu chứa thực thể và con số của câu hỏi | Sửa ca "màu iPhone" cho cả bot và RAG |
 | Từ đồng nghĩa | Embedding (Word2Vec/PhoBERT) lai với TF-IDF | Sửa hạn chế 1 |
 | BM25F | Bão hòa tf riêng từng trường | Cho BM25 cơ hội thật, thay mẹo lặp tiêu đề |
@@ -1205,6 +1222,12 @@ rõ ràng và có số liệu: mô hình sinh làm câu trả lời **tự nhiê
 trích xuất. Vì một chatbot tin tức phải đặt độ trung thực lên trước độ trơn tru, sản phẩm nộp là bản trích
 xuất; RAG là một lớp mở rộng tùy chọn, mặc định tắt.
 
+Sau khi nộp, cùng quy trình đó được áp dụng cho các kỹ thuật của Lab 05–10 và bài RASA (Phụ lục H, I):
+mỗi kỹ thuật được tự cài đặt, đối chiếu với thư viện chuẩn, rồi **giữ hay bỏ theo luật viết trước khi
+chạy**. Kết quả là hai thay đổi được giữ (intent n-gram ký tự + Logistic Regression: 61,5% → 80,8%; gợi ý
+bài tương tự và chọn bài theo số thứ tự), hai kết quả âm được ghi lại (Word2Vec, bảng đồng nghĩa), và một
+đánh đổi được báo cáo thay vì giấu đi (từ chối câu ngoài phạm vi 19 → 16/24).
+
 ---
 
 ## 12. Tuyên bố về việc sử dụng công cụ AI
@@ -1216,6 +1239,10 @@ trên Colab thay vì tự động hóa, chạy các notebook Colab, duyệt và 
 trả lời RAG** (mục 6.5, 8.8) do trợ lý AI thực hiện bằng cách đối chiếu từng khẳng định với toàn văn bài
 gốc; các tệp nhãn được lưu công khai trong kho mã để có thể kiểm tra lại, và nên được người chấm độc lập
 xác minh trước khi coi là kết luận chắc chắn.
+
+Ở phần cải tiến sau nộp (Phụ lục I), bảng đồng nghĩa viết tay do trợ lý AI soạn; trợ lý đã thấy 6 câu của
+`test_paraphrase` trước khi soạn, nên kết quả test được báo cáo cả khi bỏ 6 câu đó. Bảng chấm tay
+Precision@k (Phụ lục I.6) **cố ý để trống** cho sinh viên chấm — trợ lý không điền nhãn thay.
 
 ---
 
@@ -1250,16 +1277,23 @@ xác minh trước khi coi là kết luận chắc chắn.
 
 ### Phụ lục A — Bảng siêu tham số hiện hành
 
+Giá trị trong `src/config.py` sau Phụ lục I (bản nộp: intent NB / từ / ngưỡng 0,25 / w 1,0; α 0,6; BM25 k1 8,0).
+
 | Hằng số | Giá trị | Nguồn |
 |---|---|---|
 | `RETRIEVAL_THRESHOLD` | 0,13 (cosine thuần) | dò trên DEV |
-| `INTENT_THRESHOLD` | 0,25 | dò trên DEV |
-| `INTENT_W_NB` | 1,0 (NB thuần) | dò trên DEV |
+| `INTENT_MODEL`, `INTENT_FEATURES`, `INTENT_C` | `logreg`; `char` (n-gram ký tự 2–5); 10,0 | dò trên DEV (Phụ lục I.3) |
+| `INTENT_THRESHOLD` | 0,40 | dò trên DEV |
+| `INTENT_W_NB` | 0,8 (xác suất mô hình) + 0,2 (cosine tới câu mẫu) | dò trên DEV |
 | `CATEGORY_SCOPED_THRESHOLD_FACTOR` | 0,6 | đặt tay (DEV quá ít câu nêu mục) |
-| `FRESHNESS_ALPHA` | 0,6 | dò trên DEV |
+| `FRESHNESS_REFERENCE` | `candidates` (bài đang cạnh tranh) | Phụ lục G.1 |
+| `FRESHNESS_ALPHA` | 0,3 | dò trên DEV |
 | `FRESHNESS_HALFLIFE_DAYS` | 3,0 | dò trên DEV |
+| `FUZZY_THRESHOLD`, `FUZZY_CHAR_N` | 0,52; 3 | dò trên DEV (Phụ lục G.2) |
+| `SIMILAR_TOP_K`, `SIMILAR_MIN_SCORE` | 3; 0,05 | đặt tay (không có nhãn "bài tương tự") |
+| `SYNONYMS_ENABLED` | False | luật viết trước, Phụ lục I.4 |
 | `RANKING_METHOD` | `tfidf` | kiểm định dấu trên DEV |
-| `BM25_K1`, `BM25_B` | 8,0; 0,9 | cấu hình BM25 tốt nhất trên DEV |
+| `BM25_K1`, `BM25_B` | 2,0; 0,9 | cấu hình BM25 tốt nhất trên DEV |
 | `TOP_K` | 3 | — |
 | `TFIDF_NGRAM_RANGE`, `MIN_DF`, `MAX_DF` | (1,2); 1; 0,85 | — |
 | `TITLE_WEIGHT`, `DESC_WEIGHT` | 3; 2 | — |
@@ -1311,6 +1345,10 @@ Câu hỏi: {question}
 | 4 | Đo chốt chặn giả định có chặn nhầm câu hợp lệ (không LLM) | Không |
 | 5 | Đo lại sau khi sửa quy tắc so số có đơn vị | Không |
 | 6 | RAG lần chạy 3 (mã đóng băng `fe10190`) | Không — chỉ báo cáo |
+| 7–8 | Nhánh `cap-nhat-du-lieu`: đo lại trên kho 532 bài (`_v4.txt`, `_v5.txt`, Phụ lục G) | Không |
+| 9 | Nhánh `cai-tien-tu-labs`: intent logreg / n-gram ký tự (`_v6.txt`, Phụ lục I.3) | Không — đánh đổi từ chối được báo cáo, không chỉnh lại |
+| 10 | Bảng đồng nghĩa bật/tắt (`synonyms_report.txt`, Phụ lục I.4) | Không — đã quyết TẮT từ DEV |
+| 11 | Đầu-cuối trước/sau cấu hình intent (`intent_e2e_before_after.txt`) | Không |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1322,13 +1360,16 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 
-python tests/test_vectorizer.py     # 45 kiểm tra TF-IDF/BM25
-python tests/test_chatbot.py        # 21 kiểm thử hồi quy
+python tests/test_vectorizer.py     # 73 kiểm tra: TF-IDF / BM25 / n-gram ký tự / Logistic Regression vs sklearn
+python tests/test_chatbot.py        # 34 kiểm thử hồi quy
 python tests/test_rag.py            # 29 kiểm thử RAG (không GPU)
+python tests/test_word2vec.py       # 12 kiểm thử Word2Vec (Phụ lục H)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST
 python src/normalizer.py            # học + đánh giá từ điển teencode
 python src/generator.py             # thí nghiệm n-gram
 python tools/rescore_rag_run.py data/eval/rag/run3_test_results.json   # chấm lại RAG lần 3
+python tools/exp_synonyms.py        # thí nghiệm bảng đồng nghĩa (Phụ lục I.4)
+python tools/relevance_eval.py make # bảng chấm tay Precision@k; chấm xong: score (Phụ lục I.6)
 
 python src/cli.py                   # chat trong terminal
 python src/api.py                   # web demo http://127.0.0.1:8000
@@ -1343,18 +1384,29 @@ RAG: `python tools/build_rag_notebook.py` và `python tools/make_colab_bundle.py
 |---|---|
 | `data/eval/tuned_params.json` | tham số dò trên DEV |
 | `data/eval/test_results.json` | số liệu TEST |
-| `data/eval/test_report_v1..v3.txt` | báo cáo đầy đủ từng lần xem test |
+| `data/eval/test_report_v1..v6.txt` | báo cáo đầy đủ từng lần xem test |
+| `data/eval/synonyms_report.txt` | thí nghiệm bảng đồng nghĩa (Phụ lục I.4) |
+| `data/eval/intent_e2e_before_after.txt` | đầu-cuối trước/sau cấu hình intent (Phụ lục I.3) |
+| `data/eval/relevance_pool.csv` | bảng chấm tay Precision@k, chưa chấm (Phụ lục I.6) |
+| `data/resources/synonyms_vi.json` | bảng đồng nghĩa (đang tắt) |
 | `data/eval/rag/run1_results.json`, `run1_samples.csv` | RAG lần 1 |
 | `data/eval/rag/run2_results.json`, `run2_samples.csv` | RAG lần 2 |
 | `data/eval/rag/run3_test_results.json`, `run3_test_samples.csv` | RAG lần 3 (TEST) |
 | `data/eval/rag/run*_rescored.csv` | chấm lại bằng mã hiện tại |
 | `data/eval/rag/run3_annotation.csv`, `run3_trap_annotation.csv` | nhãn chấm tay lần 3 |
 | `data/eval/rag/dev_traps.json`, `test_traps.json` | bộ câu bẫy |
-| `notebooks/FinalProject_Chatbot_23IT036.ipynb` | notebook báo cáo (86 ô, đã chạy) |
+| `notebooks/FinalProject_Chatbot_23IT036.ipynb` | notebook báo cáo (đã chạy; Phần K2 = Phụ lục I) |
 | `notebooks/RAG_PhoGPT_Colab.ipynb` | notebook Colab cho RAG |
-| `docs/01..07` | tài liệu kỹ thuật theo từng chủ đề |
+| `docs/01..11` | tài liệu kỹ thuật theo từng chủ đề (`docs/11` = Phụ lục I) |
 
-### Phụ lục F — Danh sách 21 kiểm thử hồi quy
+### Phụ lục F — Danh sách kiểm thử hồi quy
+
+Bản nộp có 21 ca (dưới đây). Phụ lục G thêm 5 ca (`crawl_them_bai_khong_lien_quan_khong_doi_thu_hang`,
+`rank_va_search_cung_mot_cach_tinh_diem`, `go_sai_chinh_ta_van_tim_duoc`, `go_dung_khong_di_duong_du_phong`,
+`tu_vo_nghia_khong_lot_qua_du_phong`); Phụ lục I thêm 8 ca (`goi_y_bai_tuong_tu_theo_bai_vua_xem`,
+`goi_y_khi_chua_xem_bai_nao`, `goi_y_kem_chu_de_van_tra_loi_cau_hoi`, `similar_khop_cosine_va_bo_chinh_no`,
+`nhan_dien_so_thu_tu`, `chon_bai_theo_so_trong_danh_sach`, `goi_y_tuong_tu_cho_bai_thu_hai`,
+`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`) — tổng 34. 21 ca của bản nộp:
 
 `regex_bat_duoc_phan_tram`, `nhan_dien_cau_khong_dau`, `cau_khong_dau_khong_qua_word_tokenize`,
 `loc_tu_khung_khong_lam_rong_query`, `tu_khung_chi_co_mot_nguon_duy_nhat`, `teencode_duoc_chuan_hoa`,
@@ -1494,4 +1546,113 @@ bình luôn cao (câu ngoài phạm vi đạt tới 0,842, cao hơn trung vị c
 tự huấn luyện trên kho. Hướng có triển vọng thật là vector huấn luyện sẵn trên kho
 tiếng Việt rất lớn, vector n-gram ký tự (fastText), hoặc dùng embedding cho bài
 toán **phân loại ý định** — đúng "cầu nối sang Buổi 6" mà Lab 05 đặt ra, và là
-điểm yếu nhất hiện tại của đồ án (61,5%).
+điểm yếu nhất của bản nộp (61,5%) — Phụ lục I.3 đi theo hướng n-gram ký tự thay vì embedding và đưa
+con số này lên 80,8%.
+
+---
+
+### Phụ lục I — Áp dụng Lab 06–10 và bài RASA (nhánh `cai-tien-tu-labs`, `hieu-so-thu-tu`)
+
+Đối chiếu lại toàn bộ 10 bài lab và 2 bài RASA với đồ án, làm những phần còn thiếu, và
+quyết định giữ hay bỏ từng thay đổi bằng **luật viết trước khi chạy** — dò trên DEV, báo cáo
+một lần trên TEST, như mục 6.4. Chi tiết và số liệu thô: `docs/11-cai-tien-tu-labs.md`,
+`data/eval/test_report_v6.txt`.
+
+**I.1. Đối chiếu.**
+
+| Lab | Nội dung | Dùng trong đồ án |
+|---|---|---|
+| 01 | tách câu / tách từ / NER / Regex | `entities.py`, `retriever.py`, `dialogue.parse_ordinal` |
+| 02 | crawl requests + BeautifulSoup | `crawler.py`, crawl hằng ngày (Phụ lục G) |
+| 03 | `preprocess_vi(text, config)` | `preprocess.py`, hai cấu hình |
+| 04 | BoW / n-gram / TF-IDF / cosine | `vectorizer.py` tự cài đặt |
+| 05 | Word2Vec | tự cài đặt, thí nghiệm, **không** vào bot (Phụ lục H) |
+| 06 | NB / Logistic Regression / Linear SVM, Dummy baseline | **Logistic Regression softmax tự cài đặt**; Dummy baseline trong báo cáo test |
+| 07 | macro-F1, confusion matrix, trước/sau theo từng câu | `evaluate.py`: ma trận nhầm lẫn intent, fixed / new_errors / still_wrong |
+| 08 | CNN / LSTM | **không dùng** — 176 câu mẫu intent quá ít; lõi phải tự cài đặt |
+| 09 | intent bằng TF-IDF **n-gram ký tự** + LR; slot; trạng thái | n-gram ký tự 2–5 cho intent (đang dùng); `DialogueState` |
+| 10 | search, **recommend**, Precision@k với nhãn chấm tay | `retriever.similar`; `tools/relevance_eval.py` |
+| RASA 1 | intent / entity / slot / stories / **synonyms** | bảng đồng nghĩa (thử, tắt) |
+| RASA 3 | custom action gợi ý phim bằng TF-IDF + cosine | chính là "bài tương tự" |
+
+Đồ án không dùng Rasa (Rasa đảm nhận toàn bộ NLU, trái yêu cầu tự cài đặt) nhưng có đủ thành
+phần tương đương: `nlu.yml` ↔ `intents_vi.json`; NLU pipeline ↔ `intent_classifier.py`; entity
+extractor ↔ `entities.py`; slot ↔ `DialogueState`; `responses` ↔ `responses` trong JSON; custom
+action ↔ các hàm `_act_*` của `chatbot.py`; stories/rules ↔ luật định tuyến trong `respond()`.
+
+**I.2. Cài đặt có kiểm chứng.** `SoftmaxRegression` cực tiểu hóa
+$C\sum_i s_i(-\log P(y_i\mid x_i)) + \tfrac12\lVert W\rVert^2$ bằng L-BFGS (`class_weight="balanced"`,
+intercept không phạt) — xác suất khớp `sklearn.linear_model.LogisticRegression` tới sai số < $10^{-5}$ trên
+8 cấu hình. `char_ngram_doc` khớp `analyzer="char_wb", ngram_range=(2, 5)` của sklearn trên mọi ca thử.
+
+**I.3. Intent: n-gram ký tự + Logistic Regression.** Lưới {NB, logreg C=1, logreg C=10} × {từ, ký tự,
+từ+ký tự} × w × ngưỡng, chọn theo đúng tiêu chí cũ (TB accuracy + safety trên DEV):
+
+| cấu hình tốt nhất của mỗi dòng (DEV) | accuracy | safety | TB |
+|---|---|---|---|
+| NB / từ (bản nộp) | 88,9% | 84,4% | 86,6% |
+| NB / ký tự | 88,9% | 95,6% | 92,3% |
+| logreg C=10 / từ | 77,8% | 90,6% | 84,2% |
+| **logreg C=10 / ký tự, w 0,8, ngưỡng 0,40** | **93,3%** | **91,9%** | **92,6%** |
+| logreg C=10 / từ + ký tự | 95,6% | 89,4% | 92,5% |
+
+Mọi cấu hình có n-gram ký tự đứng sát nhau (92,3–92,6%): **đặc trưng ký tự** mới tạo khác biệt, còn NB hay
+logreg gần như ngang nhau; logreg chỉ trên từ còn kém NB. Trên TEST (một lần):
+
+| | Trước (NB / từ / 0,25) | Sau (logreg / ký tự / 0,40) |
+|---|---|---|
+| Intent accuracy | 16/26 (61,5%) | **21/26 (80,8%)**, KTC 62–91% |
+| Intent macro-F1 | — | 0,915 |
+| Safety thành phần | 142/152 | 142/152 |
+| Baseline Dummy (luôn đoán `chao_hoi`) | 2/26 | 2/26 |
+| Đầu-cuối: câu tin tức → đúng bài | 101/122 | **102/122** |
+| Đầu-cuối: câu gõ sai → đúng bài | 90/122 | **92/122** |
+| Đầu-cuối: câu ngoài phạm vi → từ chối | **19/24** | 16/24 |
+
+Theo từng câu: sửa được 5 ("ừm", "liệt kê các chủ đề đi", "trả lời như không", "thanks nhé", "dữ liệu
+của bạn lấy ở đâu"), làm hỏng 0, vẫn sai 5 (kiểm định dấu p = 0,062 — 26 câu quá ít để chắc chắn).
+**Đánh đổi:** ba câu ngoài phạm vi ("hướng dẫn làm bánh mì sandwich", "cách nuôi cá betta", "lịch âm hôm nay
+là ngày bao nhiêu") nay nhận câu soạn sẵn (lời hướng dẫn dùng bot / bảng thống kê) thay vì lời từ chối —
+không câu nào chứa thông tin sai, nhưng vẫn là trả lời không đúng chỗ. Cấu hình được giữ vì đã chốt trên
+DEV; chỉnh lại sau khi xem TEST thì TEST thành DEV. Hướng sửa ghi ở mục 10.2.
+
+**I.4. Bảng đồng nghĩa (RASA 1) — kết quả âm.** Word2Vec thất bại vì từ người dùng gõ không có trong kho
+(Phụ lục H.4); bảng viết tay thì chỉ cần kho chứa từ **đích**. 60 cặp viết từ hiểu biết chung, lọc tự động
+còn 55 cặp có từ đích trong ≥ 2 bài; câu hỏi chứa từ nguồn thì **nối thêm** từ đích. Luật viết trước: bật
+nếu trên DEV số câu diễn đạt lại được trả lời đúng tăng, còn câu từ khóa và câu ngoài phạm vi không kém đi.
+
+| | Tắt | Bật |
+|---|---|---|
+| dev_paraphrase — trả lời đúng | 7/19 | 7/19 |
+| dev_paraphrase — R@1 (không xét ngưỡng) | 11/19 | 13/19 |
+| dev từ khóa — trả lời đúng; ngoài phạm vi bị chặn | 111/114; 34/36 | 111/114; 34/36 |
+| test_paraphrase — trả lời đúng (đủ 28 / bỏ 6 câu đã thấy) | 13 / 11 | 12 / 10 |
+
+Bảng đẩy bài đúng lên hạng 1 ở 2 câu nhưng cosine vẫn dưới ngưỡng chấp nhận, nên người dùng không nhận
+thêm câu trả lời nào; trên TEST còn làm hỏng một câu ("hỏa tiễn dùng lại được" + "tên lửa" kéo sang bài
+tên lửa khác) → **tắt**. Cùng kết luận với Phụ lục H: câu diễn đạt lại *mô tả* lại sự việc nên gần như
+không chung từ nào với bài, đồng nghĩa từng từ không cứu được.
+
+**I.5. Gợi ý bài tương tự và chọn bài theo số thứ tự.**
+- `retriever.similar(doc_id)` (Lab 10 recommend, RASA 3): cosine giữa vector TF-IDF của một bài với mọi
+  bài khác, dùng lại ma trận index đã cache (bài RASA 3 dựng lại TF-IDF mỗi lần hỏi), bỏ chính nó và bài
+  trùng tiêu đề. Intent mới `bai_tuong_tu` (12 câu mẫu). Câu không có chủ đề ("còn bài nào tương tự
+  không") dùng bài vừa xem; câu có chủ đề ("có bài nào giống vụ iphone 18 không") trả lời truy hồi như
+  thường rồi gắn thêm danh sách gợi ý — nên nếu classifier nhận nhầm, người dùng vẫn nhận đúng câu trả lời.
+- `dialogue.parse_ordinal` (Regex, Lab 01) + `DialogueState.pick` (trạng thái, Lab 09): "tóm tắt bài thứ
+  hai", "link bài số 3", "bài cuối", gõ không dấu cũng nhận; không nhận "thứ 2" đứng riêng (ngày trong
+  tuần). Chỉ kích hoạt khi phiên đã hiện một danh sách và phần còn lại của câu không có chủ đề riêng —
+  "tin thứ hai tuần này có gì" vẫn là câu hỏi thường. Số vượt danh sách thì bot liệt kê lại.
+
+Hai chức năng không đổi số liệu TEST (mỗi câu test chạy trên hội thoại mới) — `tools/stress_test.py`
+(136 câu) cho kết quả giống hệt trước và sau. 8 kiểm thử hồi quy mới (Phụ lục F).
+
+**I.6. Đánh giá bằng nhãn chấm tay (Lab 10).** Nhãn vàng theo URL cũ dần khi kho lớn lên (bài mới về cùng
+sự việc cũng đúng nhưng bị tính sai). `tools/relevance_eval.py make` lấy mẫu cố định 30 câu TEST, ghi top-5
+ra `data/eval/relevance_pool.csv` (150 dòng; 30 dòng trùng nhãn vàng điền sẵn 2, **120 dòng để trống cho
+người chấm** 0/1/2); `score` tính P@1/3/5 và so với R@k theo URL. **Chưa chấm** tại thời điểm viết báo cáo.
+
+**I.7. Không làm.** CNN/LSTM (Lab 08) — dữ liệu intent quá nhỏ, và Lab 08 chính nó cho thấy CNN chỉ ngang
+TF-IDF + SVM; slot filling (Lab 09, RASA 1) — bot tin tức không có thông tin bắt buộc phải hỏi lại; tìm
+kiếm ngữ nghĩa bằng sentence embedding (mở rộng Lab 10) — cần mô hình tiền huấn luyện, nếu làm thì như RAG:
+lớp tùy chọn, mặc định tắt.
