@@ -57,7 +57,7 @@ from collections import Counter, defaultdict
 from functools import lru_cache
 from pathlib import Path
 
-from config import RESOURCES_DIR
+from config import CONFIRMATION_PARTICLE, CONFIRMATION_TAIL, CONFIRMATION_TAIL_FOLDED, RESOURCES_DIR
 from preprocess import has_diacritics, normalize_basic, strip_accents
 from underthesea import word_tokenize
 
@@ -269,12 +269,43 @@ def prepare_user_text(raw: str, normalizer: "TeencodeNormalizer | None"
     """
     raw = normalize_basic(raw)
     if normalizer is None or not raw:
-        return raw, []
+        return strip_confirmation(raw), []
     pairs = normalizer.explain(raw)
     text = normalizer.normalize(raw)
     if not has_diacritics(raw):
         text = strip_accents(text)
-    return text, pairs
+    # Bỏ đuôi "đúng không / phải không / à / hả" — Ở ĐÂY chứ không trong chatbot, để
+    # bot và evaluate.py đi qua đúng MỘT đường xử lý (review lần 2: trước đây evaluate
+    # không bỏ đuôi, 6 câu dev/test được dò intent khác với cách bot thật xử lý).
+    return strip_confirmation(text), pairs
+
+
+_CONFIRM_RE = re.compile(CONFIRMATION_TAIL)
+_CONFIRM_FOLDED_RE = re.compile(CONFIRMATION_TAIL_FOLDED)
+_PARTICLE_RE = re.compile(CONFIRMATION_PARTICLE)
+
+
+def strip_confirmation(text: str) -> str:
+    """Bỏ đuôi câu hỏi xác nhận nếu phần còn lại vẫn có ít nhất 2 từ.
+
+        "iphone 18 có gì mới đúng không" -> "iphone 18 có gì mới"
+        "xe này có nên dùng không"       -> giữ nguyên ("dùng" không phải "đúng")
+        "đúng không"                     -> giữ nguyên (cả câu là lời đồng ý / hỏi lại)
+
+    Lý do (review 28/11/2026): n-gram ký tự của "không" bám vào câu mẫu của intent
+    tu_choi, nên câu hỏi tin tức hợp lệ có đuôi xác nhận bị bot từ chối thẳng.
+    """
+    if not text:
+        return text
+    low = text.lower()
+    if has_diacritics(text):
+        m = _CONFIRM_RE.search(low) or _PARTICLE_RE.search(low)
+    else:
+        m = _CONFIRM_FOLDED_RE.search(low)
+    if not m or m.start() == 0:
+        return text
+    head = text[: m.start()].strip()
+    return head if len(head.split()) >= 2 else text
 
 
 # ---------------------------------------------------------------------------

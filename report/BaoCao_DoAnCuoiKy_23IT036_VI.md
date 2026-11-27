@@ -9,7 +9,7 @@
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 28/11/2026 (Phụ lục G–J) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 158 kiểm thử tự động, notebook Colab cho RAG |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 161 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -1361,6 +1361,7 @@ Câu hỏi: {question}
 | 14 | Tiêu chí intent an toàn (`test_report_v7.txt`, `intent_e2e_v7.txt`) | **Có** — tiêu chí đổi vì đánh đổi đã thấy ở lần 9 |
 | 15 | Chuẩn hóa chính tả đo lại với câu về xe (`orthography_report_v2.txt`) | **Có** — bật dù luật cho tắt (Phụ lục J.5) |
 | 16 | Số liệu cuối trên kho 748 bài (`test_report_v8.txt`) | Không |
+| 17 | Đo lại sau review lần 2 (`test_report_v9.txt`) | Không — tham số dò lại y hệt |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1773,3 +1774,10 @@ bật chuẩn hóa chính tả) được thúc đẩy bởi lỗi đã thấy �
 không còn là ước lượng "chưa thấy"; cần một tập test mới do người khác viết. Việc chọn bộ phân loại intent cụ thể
 (NB hay logreg, w, ngưỡng) gần như là nhiễu: các cấu hình đầu bảng chỉ cách nhau 0,1–0,3 điểm trên 55 câu DEV;
 điều chắc chắn chỉ là đặc trưng n-gram ký tự có ích.
+
+**J.6. Sửa theo review lần 2.** (1) Đã xem một chuyên mục rồi thì câu khác chủ đề ("xem tin mới nhất về nấu
+phở") vẫn ra danh sách mục cũ — câu có chủ đề nay luôn đi tìm kiếm, chuyên mục bot nhớ chỉ dùng khi câu không có
+chủ đề; (2) `evaluate.py` không bỏ đuôi xác nhận như bot — chuyển vào `prepare_user_text` để hai bên đi một đường;
+(3) "nên dùng không" bị cắt như "đúng không" — so đúng dấu; (4) ghép mảnh câu thiếu dấu cách. Số liệu TEST cuối
+(`test_report_v9.txt`, lần dùng TEST thứ 17, tham số không đổi): đầu-cuối tin tức **101/122**, gõ sai 90/122, từ
+chối ngoài phạm vi 21/24; intent 18/26, safety 148/152; Recall@1 87,7%, MRR 0,916. 161 kiểm thử đạt.
