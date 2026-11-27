@@ -138,3 +138,57 @@ hoá", "Thuỳ"), các từ còn lại đã đủ để TF-IDF tìm đúng bài 
 là nơi chuẩn hóa có thể tạo khác biệt; chưa có tập đánh giá cho loại câu đó, và
 viết thêm sau khi đã thấy kết quả thì không còn là phép đo công bằng. Mã được giữ
 lại để thí nghiệm tái lập được và để bật nhanh nếu có dữ liệu người dùng thật.
+
+## 3. Lỗi thật lộ ra khi thêm dữ liệu về xe: teencode phá từ ghép
+
+Sau khi crawl chuyên mục Xe (mục 4), "tin ô tô mới nhất" vẫn không ra mục Xe. Nguyên
+nhân: từ điển teencode học từ ViLexNorm (docs/03) có nhiều mục **một chữ cái**, trong
+đó "ô" -> "ông", "đ" -> "đéo". Câu đi qua bộ chuẩn hóa thành **"tin ông tô mới nhất"**
+— và cùng lỗi đó làm "ô nhiễm" thành "ông nhiễm", "giá 50.000 đ" thành "giá 50.000
+đéo". Lỗi có từ bản nộp; trước đây không lộ vì kho không có bài nào về ô tô.
+
+**Sửa (`TeencodeNormalizer.context_guard`):** không chuẩn hóa một token khi
+1. nó là **một ký tự có dấu** ("ô", "ó", "đ"...) nằm trong một **từ ghép** mà bộ tách từ
+   underthesea (Lab 01) nhận ra ("ô tô", "ô nhiễm"), hoặc
+2. nó là "đ" đứng ngay sau **con số** (đơn vị tiền).
+
+Phạm vi quy tắc được thu hẹp **bằng số đo** trên ViLexNorm (chuẩn hóa cả câu, như bot
+thật làm — `evaluate()` trước đây chuẩn hóa từng token rời nên không đo được ngữ cảnh):
+
+| phạm vi chốt chặn | ERR dev | ERR test |
+|---|---|---|
+| không chặn (cũ) | 0,692 | 0,678 |
+| mọi token trong từ ghép | 0,595 | 0,596 |
+| mọi token một ký tự | 0,656 | 0,646 |
+| **một ký tự CÓ DẤU** (chọn) | **0,692** | **0,680** |
+
+Chặn rộng hơn thì chặn nhầm đúng teencode kinh điển — toàn chữ không dấu ("e", "k",
+"t", "a", "j"...) mà bộ tách từ hay dính vào từ bên cạnh. Bản chọn giữ nguyên chất lượng
+chuẩn hóa teencode, không đổi kết quả truy hồi nào trên dev/test (teencode 10/11, 8/14;
+mọi câu 110/114, 106/122; gõ sai 96/114, 91/122 — `data/eval/teencode_guard_report.txt`),
+và sửa đúng ba lỗi trên. 2 kiểm thử hồi quy mới.
+
+## 4. Crawl thêm dữ liệu (28/11/2026): 532 -> 748 bài, thêm chuyên mục Xe
+
+- Mốc trước khi crawl được đánh dấu bằng tag git **`kho-532`** — mọi số liệu ở docs/09–12
+  và Phụ lục G–J của báo cáo đo trên trạng thái đó, tái lập được bằng `git checkout kho-532`.
+- Crawl thủ công theo runbook (docs/08, mục 4): sao lưu kho, `src/crawler.py
+  --per-category 25`, dựng lại index, chạy kiểm thử. Thêm chuyên mục **Xe**
+  (`vnexpress.net/oto-xe-may`) vào crawler và từ khóa chuyên mục ("ô tô", "ôtô", "xe hơi",
+  "xe máy"...) vào `entities.py`.
+- Kết quả: **+216 bài** (9 bài bị loại: thiếu tiêu đề / thân bài < 300 ký tự), tổng **748
+  bài / 9 chuyên mục** (Xe 25 bài), từ vựng 193.002 term, bài mới nhất 28/11/2026.
+- Kiểm thử: 39/39 hồi quy, 73/73 vectorizer, 29/29 RAG đạt trên kho mới.
+- "tin ô tô mới nhất", "tin xe máy" -> đúng mục Xe; "ôtô điện cỡ nhỏ" -> đúng bài. "thị
+  trường xe hơi" vẫn bị từ chối, kể cả khi bật tìm theo nghĩa: 25 bài Xe đều là tin xe cụ
+  thể, không bài nào về thị trường xe — từ chối là đúng.
+
+**Hai vấn đề vận hành phát hiện khi crawl (chưa sửa):**
+1. `tools/daily_update.ps1` dùng `.venv\Scripts\python.exe`, mà `.venv` hiện trỏ tới một
+   bản Python không còn trên máy -> script dừng ngay bước đầu.
+2. Kiểm tra khói của `tools/rebuild_index.py` thất bại ở "thời tiết sao hỏa hôm nay":
+   intent `tin_theo_chuyen_muc` với độ tin cậy 0,409, vừa vượt ngưỡng 0,40 — một ca của
+   đánh đổi từ chối câu ngoài phạm vi từ lần đổi bộ phân loại intent (docs/11, mục 4.3), độc
+   lập với dữ liệu mới. Với lỗi này, `daily_update.ps1` sẽ **khôi phục kho về bản cũ** sau
+   mỗi lần crawl. Lần crawl này làm thủ công nên không bị ảnh hưởng. Cách sửa đúng: thêm câu
+   ngoài phạm vi loại này vào DEV rồi dò lại intent — không vặn ngưỡng theo một câu.
