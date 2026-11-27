@@ -168,7 +168,21 @@ bị tính là sai (README, hạn chế #12). `tools/relevance_eval.py`:
 2. `score` — đọc `data/eval/relevance_graded.csv`, tính P@1/3/5 (thường và nghiêm)
    và so với R@1/R@5 theo URL trên cùng các câu.
 
-Bảng đã sinh; **chưa chấm** — việc này phải do người đọc bài làm.
+**Sinh viên đã chấm tay đủ 120 dòng**, có lý do từng dòng (`data/eval/relevance_graded.csv`,
+kết quả `data/eval/relevance_report.txt`):
+
+| Chỉ số (30 câu TEST, top-5) | Giá trị |
+|---|---|
+| P@1 / P@3 / P@5 (liên quan nếu nhãn ≥ 1) | **1,000** / 0,400 / 0,260 |
+| P@1 / P@3 / P@5 nghiêm (chỉ nhãn 2) | 0,967 / 0,333 / 0,207 |
+| R@1 / R@5 theo URL trên cùng 30 câu | 0,933 / 1,000 |
+| Bài liên quan **ngoài** nhãn vàng | 9 dòng (1 điểm 2, 8 điểm 1) |
+
+Bài đứng đầu luôn liên quan (30/30); nhãn URL tính sai 2/30 câu ở hạng 1 — "Việt Nam hợp tác với
+Nga về công nghệ lượng tử" (bot đưa một bài khác nhãn nhưng có nói tới lượng tử, chấm 2) và "iPhone 18
+Pro Max có mấy màu" (bài nhắc tới màu, chấm 1). P@3, P@5 thấp là tự nhiên: phần lớn câu hỏi chỉ có
+một bài đúng trong kho, nên hạng 2–5 hầu như là bài khác chuyện. Kết luận: Recall@1 theo URL **đánh giá
+thấp** chất lượng hạng 1 khoảng 7 điểm phần trăm trên mẫu này (khoảng tin cậy rộng — chỉ 30 câu).
 
 ## 6. Chọn bài theo số thứ tự (Lab 01 Regex + Lab 09 trạng thái hội thoại)
 

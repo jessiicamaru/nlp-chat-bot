@@ -47,7 +47,7 @@ bộ phân loại ý định chuyển sang **n-gram ký tự (Lab 09) + Logistic
 (16 → 21/26, sửa 5 câu, làm hỏng 0) — đổi lại tỷ lệ từ chối câu ngoài phạm vi giảm
 19 → 16/24; thêm **gợi ý bài tương tự** (Lab 10 / RASA 3) và **chọn bài theo số thứ tự**
 ("tóm tắt bài thứ hai"); một bảng đồng nghĩa viết tay (RASA 1) cho thêm một kết quả âm và
-được tắt.
+được tắt. Chấm tay top-5 của 30 câu TEST (Lab 10) cho **P@1 = 30/30**, so với 28/30 theo nhãn URL.
 
 **Từ khóa:** chatbot tiếng Việt, TF-IDF, BM25, Naive Bayes, Logistic Regression, n-gram ký
 tự, chuẩn hóa từ vựng, teencode, truy hồi thông tin, gợi ý nội dung, RAG, PhoGPT, đánh giá
@@ -1196,7 +1196,7 @@ cầu trích dẫn; độ trễ — v2 1,18 s (p90 3,07 s), v1 1,49 s (p90 4,00 
 | Hướng | Kỹ thuật | Kỳ vọng |
 |---|---|---|
 | Intent classifier | ~~n-gram ký tự + Logistic Regression~~ (đã làm, Phụ lục I.3); tiếp: thêm câu ngoài phạm vi kiểu "hướng dẫn / cách ..." vào DEV rồi dò lại; hiệu chỉnh xác suất | Gỡ đánh đổi từ chối 19 → 16/24 |
-| Đánh giá truy hồi | Chấm tay 0/1/2 + Precision@k (Lab 10) — bảng đã sinh (Phụ lục I.6), chưa chấm | Đo đúng khi nhãn vàng URL cũ dần |
+| Đánh giá truy hồi | ~~Chấm tay 0/1/2 + Precision@k~~ (đã làm, Phụ lục I.6: P@1 = 30/30); tiếp: chấm thêm câu, nhiều người chấm | Đo đúng khi nhãn vàng URL cũ dần |
 | Tầng chọn câu | Tăng số câu / ưu tiên câu chứa thực thể và con số của câu hỏi | Sửa ca "màu iPhone" cho cả bot và RAG |
 | Từ đồng nghĩa | Embedding (Word2Vec/PhoBERT) lai với TF-IDF | Sửa hạn chế 1 |
 | BM25F | Bão hòa tf riêng từng trường | Cho BM25 cơ hội thật, thay mẹo lặp tiêu đề |
@@ -1242,7 +1242,8 @@ xác minh trước khi coi là kết luận chắc chắn.
 
 Ở phần cải tiến sau nộp (Phụ lục I), bảng đồng nghĩa viết tay do trợ lý AI soạn; trợ lý đã thấy 6 câu của
 `test_paraphrase` trước khi soạn, nên kết quả test được báo cáo cả khi bỏ 6 câu đó. Bảng chấm tay
-Precision@k (Phụ lục I.6) **cố ý để trống** cho sinh viên chấm — trợ lý không điền nhãn thay.
+Precision@k (Phụ lục I.6) **do sinh viên tự chấm** (120 dòng, có lý do từng dòng) — trợ lý chỉ sinh bảng,
+kiểm tra tính toàn vẹn của file đã chấm và tính điểm.
 
 ---
 
@@ -1387,7 +1388,7 @@ RAG: `python tools/build_rag_notebook.py` và `python tools/make_colab_bundle.py
 | `data/eval/test_report_v1..v6.txt` | báo cáo đầy đủ từng lần xem test |
 | `data/eval/synonyms_report.txt` | thí nghiệm bảng đồng nghĩa (Phụ lục I.4) |
 | `data/eval/intent_e2e_before_after.txt` | đầu-cuối trước/sau cấu hình intent (Phụ lục I.3) |
-| `data/eval/relevance_pool.csv` | bảng chấm tay Precision@k, chưa chấm (Phụ lục I.6) |
+| `data/eval/relevance_pool.csv`, `relevance_graded.csv`, `relevance_report.txt` | bảng chấm tay Precision@k: mẫu trống / đã chấm / kết quả (Phụ lục I.6) |
 | `data/resources/synonyms_vi.json` | bảng đồng nghĩa (đang tắt) |
 | `data/eval/rag/run1_results.json`, `run1_samples.csv` | RAG lần 1 |
 | `data/eval/rag/run2_results.json`, `run2_samples.csv` | RAG lần 2 |
@@ -1649,8 +1650,22 @@ Hai chức năng không đổi số liệu TEST (mỗi câu test chạy trên h�
 
 **I.6. Đánh giá bằng nhãn chấm tay (Lab 10).** Nhãn vàng theo URL cũ dần khi kho lớn lên (bài mới về cùng
 sự việc cũng đúng nhưng bị tính sai). `tools/relevance_eval.py make` lấy mẫu cố định 30 câu TEST, ghi top-5
-ra `data/eval/relevance_pool.csv` (150 dòng; 30 dòng trùng nhãn vàng điền sẵn 2, **120 dòng để trống cho
-người chấm** 0/1/2); `score` tính P@1/3/5 và so với R@k theo URL. **Chưa chấm** tại thời điểm viết báo cáo.
+ra `data/eval/relevance_pool.csv` (150 dòng; 30 dòng trùng nhãn vàng điền sẵn 2); **120 dòng còn lại do
+sinh viên chấm tay** 0/1/2, kèm lý do cho từng dòng (`data/eval/relevance_graded.csv`); `score` tính P@1/3/5 và
+so với R@k theo URL (`data/eval/relevance_report.txt`):
+
+| Chỉ số (30 câu TEST, top-5) | Giá trị |
+|---|---|
+| P@1 / P@3 / P@5 (liên quan nếu nhãn ≥ 1) | **1,000** / 0,400 / 0,260 |
+| P@1 / P@3 / P@5 nghiêm (chỉ nhãn 2) | 0,967 / 0,333 / 0,207 |
+| R@1 / R@5 theo URL trên cùng 30 câu | 0,933 / 1,000 |
+| Bài liên quan **ngoài** nhãn vàng | 9 dòng (1 điểm 2, 8 điểm 1) |
+
+Bài đứng đầu luôn liên quan (30/30); nhãn URL tính sai 2/30 câu ở hạng 1 — "Việt Nam hợp tác với
+Nga về công nghệ lượng tử" (bot đưa một bài khác nhãn nhưng có nói tới lượng tử, chấm 2) và "iPhone 18
+Pro Max có mấy màu" (bài nhắc tới màu, chấm 1). P@3, P@5 thấp là tự nhiên: phần lớn câu hỏi chỉ có
+một bài đúng trong kho, nên hạng 2–5 hầu như là bài khác chuyện. Kết luận: Recall@1 theo URL **đánh giá
+thấp** chất lượng hạng 1 khoảng 7 điểm phần trăm trên mẫu này (khoảng tin cậy rộng — chỉ 30 câu).
 
 **I.7. Không làm.** CNN/LSTM (Lab 08) — dữ liệu intent quá nhỏ, và Lab 08 chính nó cho thấy CNN chỉ ngang
 TF-IDF + SVM; slot filling (Lab 09, RASA 1) — bot tin tức không có thông tin bắt buộc phải hỏi lại; tìm

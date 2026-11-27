@@ -119,7 +119,7 @@ python tools/compare_improvements.py # chọn thiết kế chống gõ sai + so 
 python tools/exp_word2vec.py        # thí nghiệm Lab 05: Word2Vec vs TF-IDF (docs/10)
 python tools/stress_test.py         # thử 136 câu hỏi kiểu người dùng thật
 python tools/exp_synonyms.py        # thí nghiệm bảng đồng nghĩa RASA 1 (docs/11, kết quả âm)
-python tools/relevance_eval.py make # bảng chấm tay 0/1/2 cho Precision@k (Lab 10); chấm xong: score
+python tools/relevance_eval.py score # Precision@k từ nhãn chấm tay (Lab 10): P@1 = 30/30
 python src/normalizer.py            # học + đánh giá từ điển teencode (ERR)
 python src/generator.py             # thí nghiệm sinh văn bản n-gram
 
@@ -419,8 +419,9 @@ chép nguyên văn). Lựa chọn kiến trúc dựa trên số liệu, không p
    gõ nhầm", nhưng người đọc vẫn cần kiểm tra lại. Đánh đổi có chủ đích, đo ở
    [docs/09](docs/09-cai-thien-mo-hinh.md).
 12. **Nhãn vàng của tập đánh giá cũ dần khi kho lớn lên** — bài mới hơn về cùng
-   sự việc cũng trả lời đúng câu hỏi nhưng không nằm trong nhãn, nên Recall đo
-   trên kho đã crawl thêm **thấp hơn thực tế**.
+   sự việc cũng trả lời đúng nhưng không nằm trong nhãn. Đã đo bằng nhãn chấm tay
+   (Lab 10, docs/11 mục 5): trên 30 câu test, bài đứng đầu liên quan **30/30**, trong
+   khi nhãn theo URL chỉ ghi nhận 28/30 — Recall@1 theo URL **thấp hơn thực tế**.
 
 Phân tích chi tiết các lỗi thật kèm nguyên nhân: xem **Phần J** của notebook.
 

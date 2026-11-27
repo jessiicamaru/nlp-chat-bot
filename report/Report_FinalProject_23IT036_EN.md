@@ -44,7 +44,8 @@ Word2Vec was implemented from scratch and measured: no better than TF-IDF, not a
 from-scratch Logistic Regression (Lab 06)**, selected on DEV, raising TEST intent accuracy from **61.5% to 80.8%**
 (16 → 21/26; 5 fixed, 0 broken) at the cost of out-of-scope refusals dropping 19 → 16/24; it also added
 **similar-article recommendation** (Lab 10 / RASA 3) and **ordinal references** ("summarize the second article").
-A hand-written synonym table (RASA 1) produced another negative result and is disabled.
+A hand-written synonym table (RASA 1) produced another negative result and is disabled. Hand-grading the top-5 of
+30 TEST queries (Lab 10) gives **P@1 = 30/30**, versus 28/30 by URL labels.
 
 **Keywords:** Vietnamese chatbot, TF-IDF, BM25, Naive Bayes, Logistic Regression, character n-grams, lexical
 normalization, teencode, information retrieval, content-based recommendation, RAG, PhoGPT, held-out evaluation,
@@ -1194,7 +1195,7 @@ but 7 with wrong indices, v2 does not ask for citations; latency — v2 1.18 s (
 | Direction | Technique | Expected benefit |
 |---|---|---|
 | Intent classifier | ~~character n-grams + Logistic Regression~~ (done, Appendix I.3); next: add "how to ..." out-of-scope queries to DEV and re-tune; probability calibration | Remove the 19 → 16/24 refusal trade-off |
-| Retrieval evaluation | Manual 0/1/2 grades + Precision@k (Lab 10) — sheet generated (Appendix I.6), not yet graded | Correct measurement as URL gold labels age |
+| Retrieval evaluation | ~~Manual 0/1/2 grades + Precision@k~~ (done, Appendix I.6: P@1 = 30/30); next: more queries, several graders | Correct measurement as URL gold labels age |
 | Sentence selection | More sentences / prefer sentences containing the question's entities and numbers | Fix the "iPhone colors" case for both bot and RAG |
 | Synonyms | Embeddings (Word2Vec/PhoBERT) combined with TF-IDF | Fix limitation 1 |
 | BM25F | Per-field tf saturation | Give BM25 a real chance, replacing title repetition |
@@ -1240,8 +1241,8 @@ verified by an independent grader before being treated as definitive.
 
 In the post-submission work (Appendix I), the synonym table was written by the AI assistant, which had seen 6
 queries of `test_paraphrase` beforehand; TEST results are therefore also reported without those 6 queries. The
-Precision@k grading sheet (Appendix I.6) is **deliberately left blank** for the student to grade — the assistant did not
-fill in labels.
+Precision@k grades (Appendix I.6) **were assigned by the student** (120 rows, each with a reason) — the assistant only
+generated the sheet, checked the integrity of the graded file and computed the scores.
 
 ---
 
@@ -1395,7 +1396,7 @@ RAG: run `python tools/build_rag_notebook.py` and `python tools/make_colab_bundl
 | `data/eval/test_report_v1..v6.txt` | full report for each test-set view |
 | `data/eval/synonyms_report.txt` | synonym-table experiment (Appendix I.4) |
 | `data/eval/intent_e2e_before_after.txt` | end-to-end before/after the intent configuration (Appendix I.3) |
-| `data/eval/relevance_pool.csv` | manual Precision@k sheet, not yet graded (Appendix I.6) |
+| `data/eval/relevance_pool.csv`, `relevance_graded.csv`, `relevance_report.txt` | manual Precision@k: blank template / graded / results (Appendix I.6) |
 | `data/resources/synonyms_vi.json` | synonym table (disabled) |
 | `data/eval/rag/run1_results.json`, `run1_samples.csv` | RAG run 1 |
 | `data/eval/rag/run2_results.json`, `run2_samples.csv` | RAG run 2 |
@@ -1674,9 +1675,24 @@ Neither feature changes the TEST figures (every test query runs in a fresh conve
 
 **I.6. Evaluation with manual grades (Lab 10).** URL gold labels age as the corpus grows (newer articles about the
 same event are also correct but count as wrong). `tools/relevance_eval.py make` samples a fixed 30 TEST queries and
-writes their top-5 to `data/eval/relevance_pool.csv` (150 rows; the 30 gold-URL rows are pre-filled with 2, **120 rows
-left blank for a human grader**, 0/1/2); `score` computes P@1/3/5 and compares them with URL-based R@k. **Not yet
-graded** at the time of writing.
+writes their top-5 to `data/eval/relevance_pool.csv` (150 rows; the 30 gold-URL rows are pre-filled with 2); **the
+remaining 120 rows were graded by hand by the student**, 0/1/2, with a reason for every row
+(`data/eval/relevance_graded.csv`); `score` computes P@1/3/5 and compares them with URL-based R@k
+(`data/eval/relevance_report.txt`):
+
+| Metric (30 TEST queries, top-5) | Value |
+|---|---|
+| P@1 / P@3 / P@5 (relevant if grade ≥ 1) | **1.000** / 0.400 / 0.260 |
+| strict P@1 / P@3 / P@5 (grade 2 only) | 0.967 / 0.333 / 0.207 |
+| URL-based R@1 / R@5 on the same 30 queries | 0.933 / 1.000 |
+| Relevant articles **outside** the gold labels | 9 rows (1 graded 2, 8 graded 1) |
+
+The top result is always relevant (30/30); the URL labels miscount 2/30 queries at rank 1 — "Vietnam–Russia
+cooperation on quantum technology" (the bot returned a different article that does discuss quantum, graded 2) and
+"how many colours does the iPhone 18 Pro Max have" (an article mentioning the colours, graded 1). Low P@3/P@5 is
+expected: most queries have a single correct article in the corpus, so ranks 2–5 are mostly unrelated. Conclusion:
+URL-based Recall@1 **underestimates** rank-1 quality by about 7 percentage points on this sample (wide interval —
+only 30 queries).
 
 **I.7. Not done.** CNN/LSTM (Lab 08) — the intent data is too small, and Lab 08 itself shows CNN merely matching
 TF-IDF + SVM; slot filling (Lab 09, RASA 1) — a news bot has no mandatory information to ask for; semantic search with
