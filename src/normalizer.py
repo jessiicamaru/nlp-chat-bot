@@ -73,6 +73,8 @@ _ELONGATION = re.compile(r"([^\W\d_])\1{2,}", re.UNICODE)
 # Token là dấu câu / emoticon thuần -> giữ nguyên, không tra từ điển.
 _PUNCT_ONLY = re.compile(r"^[^\w]+$", re.UNICODE)
 _NUMBER = re.compile(r"^\d[\d.,]*$")
+# Đơn vị đứng sau số mà từ điển teencode có mục trùng ("m" -> "mày", "kg" -> "không"...).
+_UNITS = {"đ", "m", "g", "l", "k", "kg", "km", "cm", "mm", "ml", "gb", "mb", "tb", "kw", "tr"}
 
 
 def _is_guarded_char(tok: str) -> bool:
@@ -226,10 +228,11 @@ class TeencodeNormalizer:
                     continue
                 if (i and (low[i - 1], low[i]) in pairs) or (i + 1 < len(low) and (low[i], low[i + 1]) in pairs):
                     protected[i] = True
-        # 2. "đ" ngay sau con số là ĐƠN VỊ TIỀN ("50.000 đ"), không phải teencode.
-        #    Chỉ "đ": mở rộng cho mọi chữ cái thì chặn nhầm "ở 2 e" (= "2 em") trên ViLexNorm.
+        # 2. Đơn vị ngay sau con số không phải teencode: "50.000 đ" (không phải "đéo"),
+        #    "cao 500 m" (không phải "mày" — lỗi thật, review lần 3), "2 kg", "3 l".
+        #    Chỉ các đơn vị này: mở rộng cho mọi chữ cái thì chặn nhầm "ở 2 e" (= "2 em").
         for i in range(1, len(tokens)):
-            if tokens[i].lower() == "đ" and _NUMBER.match(tokens[i - 1]):
+            if tokens[i].lower() in _UNITS and _NUMBER.match(tokens[i - 1]):
                 protected[i] = True
         return protected
 
@@ -254,8 +257,8 @@ class TeencodeNormalizer:
 # ---------------------------------------------------------------------------
 # Chuẩn bị câu người dùng — dùng chung cho chatbot VÀ evaluate
 # ---------------------------------------------------------------------------
-def prepare_user_text(raw: str, normalizer: "TeencodeNormalizer | None"
-                      ) -> tuple[str, list[tuple[str, str]]]:
+def prepare_user_text(raw: str, normalizer: "TeencodeNormalizer | None",
+                      strip_tail: bool = True) -> tuple[str, list[tuple[str, str]]]:
     """Chuẩn hóa teencode rồi giữ nguyên "hệ quy chiếu dấu" của người dùng.
 
     Tách thành một hàm riêng để chatbot và evaluate.py đi qua ĐÚNG MỘT đường
@@ -267,9 +270,13 @@ def prepare_user_text(raw: str, normalizer: "TeencodeNormalizer | None"
     không dấu mà ta để nguyên kết quả, chỉ một token được sửa ("thoi"->"thôi")
     là cả câu bị định tuyến sang index có dấu, nơi các token còn lại đều OOV.
     """
+    # strip_tail=False: giữ đuôi "đúng không / à" — dành cho lớp RAG, nơi câu hỏi có/
+    # không phải giữ nguyên dạng HỎI để mô hình kiểm chứng tiền đề thay vì nhận một
+    # câu khẳng định viết sẵn (review lần 3). Intent và truy hồi dùng bản đã bỏ đuôi.
+    tail = strip_confirmation if strip_tail else (lambda s: s)
     raw = normalize_basic(raw)
     if normalizer is None or not raw:
-        return strip_confirmation(raw), []
+        return tail(raw), []
     pairs = normalizer.explain(raw)
     text = normalizer.normalize(raw)
     if not has_diacritics(raw):
@@ -277,7 +284,7 @@ def prepare_user_text(raw: str, normalizer: "TeencodeNormalizer | None"
     # Bỏ đuôi "đúng không / phải không / à / hả" — Ở ĐÂY chứ không trong chatbot, để
     # bot và evaluate.py đi qua đúng MỘT đường xử lý (review lần 2: trước đây evaluate
     # không bỏ đuôi, 6 câu dev/test được dò intent khác với cách bot thật xử lý).
-    return strip_confirmation(text), pairs
+    return tail(text), pairs
 
 
 _CONFIRM_RE = re.compile(CONFIRMATION_TAIL)
@@ -299,7 +306,10 @@ def strip_confirmation(text: str) -> str:
         return text
     low = text.lower()
     if has_diacritics(text):
-        m = _CONFIRM_RE.search(low) or _PARTICLE_RE.search(low)
+        # Mẫu không dấu cũng thử trên CHÍNH câu gốc (không bỏ dấu): chỉ khớp khi đuôi
+        # thật sự gõ không dấu ("iPhone 18 có gì mới dung khong"), còn "dùng không"
+        # có dấu thì không khớp (review lần 3: câu trộn có dấu / không dấu).
+        m = _CONFIRM_RE.search(low) or _PARTICLE_RE.search(low) or _CONFIRM_FOLDED_RE.search(low)
     else:
         m = _CONFIRM_FOLDED_RE.search(low)
     if not m or m.start() == 0:

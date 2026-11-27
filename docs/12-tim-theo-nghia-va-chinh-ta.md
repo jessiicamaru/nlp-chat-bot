@@ -306,3 +306,15 @@ Số liệu TEST sau sửa (cùng tham số như v8 — dò lại trên DEV cho 
 | Đầu-cuối: câu gõ sai -> đúng bài | 89/122 | **90/122** |
 | Đầu-cuối: câu ngoài phạm vi -> từ chối | 21/24 | 21/24 |
 | Intent accuracy / safety | 18/26 / 148/152 | 18/26 / 148/152 |
+
+## 10. Sửa theo review lần 3 (`data/eval/test_report_v10.txt`)
+
+| Lỗi (đã tái hiện) | Sửa |
+|---|---|
+| Lớp RAG dựng prompt, chốt chặn tiền đề và kiểm tra lặp câu từ `reply.normalized_input` — trường này đã bị bỏ đuôi, nên 5 câu bẫy RAG ("Messi giành Quả Bóng Vàng 2026 rồi à", "…từ năm 2015 phải không") thành câu KHẲNG ĐỊNH; 4 câu đổi `is_question()` từ True sang False. `test_rag` không bắt được vì backend giả lập không phụ thuộc cách viết câu hỏi | `BotReply` giữ hai bản: `normalized_input` (chuẩn hóa teencode, GIỮ đuôi — cho RAG) và `processed_input` (đã bỏ đuôi — cho intent, truy hồi, và là bản `evaluate.prepared()` phải khớp). `prepare_user_text(strip_tail=False)` |
+| Câu trộn có dấu / không dấu ("iPhone 18 có gì mới dung khong") không được bỏ đuôi | mẫu không dấu thử thêm trên CHÍNH câu gốc — chỉ khớp khi đuôi thật sự gõ không dấu, "dùng không" vẫn không khớp |
+| "tin ô tô mới nhất" đi đường tìm kiếm thay vì liệt kê mục Xe theo ngày | `_has_topic_beyond_category` tính cả TỪ KHÓA chuyên mục trong `entities` ("ô tô", "xe hơi", "bóng đá"...) như tên chuyên mục |
+| (tìm thêm khi kiểm tra) "cao 500 m à" -> "cao 500 **mày**", "2 kg" -> "2 không" | đơn vị sau con số (m, kg, km, g, l, k, tr...) không chuẩn hóa teencode. ERR ViLexNorm không đổi (dev 0,690, test 0,681) |
+
+4 kiểm thử hồi quy mới (51/51). Số liệu TEST lần 10 **y hệt** lần 9 (đầu-cuối tin tức 101/122, gõ sai
+90/122, từ chối ngoài phạm vi 21/24; tham số dò lại không đổi).

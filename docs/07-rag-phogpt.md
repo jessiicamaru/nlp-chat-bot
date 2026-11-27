@@ -379,3 +379,12 @@ Vì vậy trong đồ án này, RAG được giữ đúng vị trí của nó: m
 định tắt, chạy trên Colab; chatbot nộp bài vẫn là bản trích xuất. Muốn bật RAG cho
 người dùng thật thì cần thêm một tầng kiểm tra suy diễn (NLI) cho giả định sai
 không có số — ngoài phạm vi đồ án.
+
+---
+
+> **Ghi chú tái lập (28/11/2026).** Ba lần chạy RAG ở trên dùng mã đóng băng tại commit `fe10190`.
+> Sau đó tiền xử lý câu hỏi đã đổi (chuẩn hóa chính tả "hoà" -> "hòa", "ô tô" -> "ôtô"; chốt chặn
+> teencode cho từ ghép và đơn vị — ví dụ ở thời điểm chạy, câu bẫy "cao 500 m à" bị chuẩn hóa thành
+> "500 **mày** à"; bỏ đuôi xác nhận cho intent/truy hồi — RAG vẫn nhận câu GIỮ ĐUÔI, docs/12 mục 10).
+> Chạy lại bằng mã hiện tại vì vậy sẽ không cho prompt giống hệt từng ký tự; muốn tái lập đúng số liệu
+> ở trên: `git checkout fe10190`.

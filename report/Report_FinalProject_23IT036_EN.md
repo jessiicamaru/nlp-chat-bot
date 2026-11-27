@@ -9,7 +9,7 @@
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-28 (Appendices G–J) |
-| **Deliverables** | source code, executed report notebook, 12 technical documents, 161 automated tests, Colab notebook for the RAG experiment |
+| **Deliverables** | source code, executed report notebook, 12 technical documents, 165 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -1371,6 +1371,7 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 15 | Spelling normalization re-measured with car questions (`orthography_report_v2.txt`) | **Yes** — enabled although the rule said off (Appendix J.5) |
 | 16 | Final figures on the 748-article corpus (`test_report_v8.txt`) | No |
 | 17 | Re-measured after the second review (`test_report_v9.txt`) | No — re-tuning gave identical parameters |
+| 18 | Re-measured after the third review (`test_report_v10.txt`) | No — figures identical to use 17 |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1814,3 +1815,10 @@ moved into `prepare_user_text` so both share one path; (3) "nên dùng không" w
 matching; (4) fragment merging dropped a space. Final TEST figures (`test_report_v9.txt`, 17th use of TEST,
 parameters unchanged): end-to-end news **101/122**, misspellings 90/122, out-of-scope refused 21/24; intent 18/26,
 safety 148/152; Recall@1 87.7%, MRR 0.916. 161 tests pass.
+
+**J.7. Third review round.** The RAG layer had been receiving the question with its confirmation tail stripped, turning
+trap questions such as "…phải không" ("…, right?") into assertions — `BotReply` now keeps two versions
+(`normalized_input` with the tail for RAG, `processed_input` without it for intent and retrieval). Also: tail stripping
+for mixed accented/unaccented input; category keywords ("ô tô", "bóng đá") count as the category name; units after numbers
+("500 m", "2 kg") are no longer teencode-normalized into "mày" / "không" (this bug was also present during the RAG runs —
+see the reproduction note in `docs/07`). TEST figures for use 18 (`test_report_v10.txt`) are identical to use 17. 165 tests pass.
