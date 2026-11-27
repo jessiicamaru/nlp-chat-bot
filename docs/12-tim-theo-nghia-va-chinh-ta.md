@@ -283,3 +283,26 @@ nhờ tiêu chí intent an toàn hơn và sửa lỗi `_act_browse`.
 **Vận hành:** `.venv` mới + kiểm tra khói đạt -> `tools/daily_update.ps1 -SkipCrawl` chạy
 trọn vẹn, mã thoát 0 (dựng lại index, 73 + 44 kiểm thử đạt).
 
+## 9. Sửa theo review lần 2 (`data/eval/test_report_v9.txt`)
+
+| Lỗi review tìm ra (đã tái hiện) | Sửa |
+|---|---|
+| Đã xem một chuyên mục rồi thì câu khác chủ đề ra danh sách mục cũ: sau "tin công nghệ mới nhất", cả "thời tiết sao hỏa hôm nay", "xem tin mới nhất về nấu phở" đều ra danh sách Công nghệ. Lần sửa trước chỉ chữa nhánh chưa nhớ chuyên mục; test cũ chạy trên bot mới nên không bắt được | `_act_browse`: câu có chủ đề riêng LUÔN đi `_handle_retrieval` (ưu tiên mục người dùng vừa nêu, rồi toàn kho, không thấy thì từ chối). Chuyên mục bot nhớ từ lượt trước chỉ dùng để liệt kê khi câu không có chủ đề ("tin mới nhất"), và không được hưởng ngưỡng nới 0,6× |
+| `evaluate.prepared()` không bỏ đuôi xác nhận như bot: 6 câu dev/test được dò intent khác cách bot thật xử lý | bỏ đuôi chuyển vào `normalizer.prepare_user_text` — bot và evaluate gọi đúng một chỗ |
+| "xe này có nên **dùng** không" -> "xe này có nên" (so bỏ dấu nên "dùng" khớp "đúng"); thêm: "bạn có phải người **thật không**" bị cắt | câu có dấu thì so ĐÚNG DẤU "đúng / phải + không"; bỏ "thật không" khỏi danh sách đuôi |
+| ghép mảnh câu thiếu dấu cách: "nói..." + "và rồi" -> "nói...và rồi" | chỉ ghép liền khi là tên miền bị cắt ("Trip." + "com") |
+
+3 kiểm thử hồi quy mới (47/47), trong đó một test chạy đúng kịch bản review (bot ĐÃ nhớ chuyên mục).
+
+Ca "tóm tắt mở đầu bằng *với công suất trên…*" review nêu lần trước là **tham chiếu ngược** (câu
+nhắc lại thứ đã nói ở câu trước), không phải tách câu sai — chưa xử lý; cách chữa đúng là khi chọn
+một câu có từ tham chiếu ở đầu thì kèm câu đứng trước nó.
+
+Số liệu TEST sau sửa (cùng tham số như v8 — dò lại trên DEV cho ra y hệt):
+
+| | v8 | **v9** |
+|---|---|---|
+| Đầu-cuối: câu tin tức -> đúng bài | 100/122 | **101/122** |
+| Đầu-cuối: câu gõ sai -> đúng bài | 89/122 | **90/122** |
+| Đầu-cuối: câu ngoài phạm vi -> từ chối | 21/24 | 21/24 |
+| Intent accuracy / safety | 18/26 / 148/152 | 18/26 / 148/152 |

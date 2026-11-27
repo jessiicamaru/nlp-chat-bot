@@ -516,6 +516,44 @@ def api_gioi_han_so_phien():
         api.sessions.clear()
 
 
+@test
+def chuyen_muc_da_nho_khong_cuop_cau_hoi_chu_de_khac():
+    """Review lần 2: sau "tin công nghệ mới nhất", câu khác chủ đề vẫn ra danh sách Công nghệ.
+    Test trước chạy trên bot MỚI (chưa nhớ chuyên mục) nên không bắt được ca này."""
+    b = bot()
+    lst = b.respond("tin công nghệ mới nhất").results
+    assert lst and all(x.category == "Công nghệ" for x in lst)
+    for q in ["thời tiết sao hỏa hôm nay", "xem tin mới nhất về nấu phở"]:
+        b.reset()
+        b.respond("tin công nghệ mới nhất")
+        r = b.respond(q)
+        assert "Các bài mới nhất trong chuyên mục" not in r.text, (q, r.route, r.text[:60])
+    # câu KHÔNG có chủ đề thì vẫn dùng chuyên mục đã nhớ
+    b.reset()
+    b.respond("tin công nghệ mới nhất")
+    r = b.respond("tin mới nhất")
+    assert r.results and all(x.category == "Công nghệ" for x in r.results)
+
+
+@test
+def evaluate_va_bot_cung_mot_duong_xu_ly():
+    """Review lần 2: evaluate.prepared() từng không bỏ đuôi xác nhận như bot thật."""
+    import evaluate
+    b = bot()
+    for q in ["bạn là chatbot à", "rybakina lên top 1 tg r hả", "giá đô ở ngân hàng giảm r à"]:
+        assert evaluate.prepared(q) == b.respond(q).normalized_input, q
+
+
+@test
+def bo_duoi_xac_nhan_khong_cat_tu_noi_dung():
+    from normalizer import strip_confirmation as s
+    assert s("xe này có nên dùng không") == "xe này có nên dùng không"      # "dùng" != "đúng"
+    assert s("bạn có phải người thật không") == "bạn có phải người thật không"
+    assert s("iphone 18 có gì mới đúng không") == "iphone 18 có gì mới"
+    assert s("iphone 18 co gi moi dung khong") == "iphone 18 co gi moi"
+    assert NewsRetriever._merge_fragments(["Anh ấy nói...", "và rồi đi."]) == ["Anh ấy nói... và rồi đi."]
+
+
 # ---------------------------------------------------------------------------
 def main() -> int:
     passed, failed = 0, 0

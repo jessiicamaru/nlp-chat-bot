@@ -332,12 +332,19 @@ SYNONYMS_ENABLED = False
 # Bỏ đuôi này TRƯỚC khi phân loại intent và truy hồi, chỉ khi phần còn lại vẫn có ít
 # nhất 2 từ — "đúng không" đứng một mình vẫn là câu đồng ý / hỏi lại.
 # So khớp trên bản bỏ dấu, nên "dung khong", "phai ko" cũng nhận.
-# Hai mẫu: cụm "đúng/phải/thật không" so trên bản BỎ DẤU (nhận cả "dung khong");
-# tiểu từ một tiếng ("à", "hả", "nhỉ") so ĐÚNG DẤU — bỏ dấu thì "hả" khớp cả "Hà"
-# và "ca sĩ Thu Hà" bị cắt mất tên.
-# (?<![^\W\d_]) = ranh giới từ: không thì "à" khớp ngay trong "Hà" ("Thu Hà" -> "Thu H").
+# Ba mẫu, theo "hệ quy chiếu dấu" của câu:
+#   - câu CÓ dấu: so ĐÚNG DẤU "đúng / phải + không". So trên bản bỏ dấu thì "dùng
+#     không" cũng khớp: "xe này có nên dùng không" -> "xe này có nên" (review lần 2).
+#     Không gồm "thật không": "bạn có phải người thật không" là câu hỏi, không phải đuôi.
+#   - câu KHÔNG dấu: "dung / phai khong" (không phân biệt được với "dùng" — chấp nhận).
+#   - tiểu từ một tiếng ("à", "hả", "nhỉ"): so đúng dấu, có ranh giới từ — không thì
+#     "à" khớp ngay trong "Hà" ("ca sĩ Thu Hà" -> "Thu H").
 CONFIRMATION_TAIL = (
-    r"[\s,]*(?<![^\W\d_])(?:co\s+)?(?:dung|phai|that)\s+(?:khong|ko|k|hong|hem|chua|chu)"
+    r"[\s,]*(?<![^\W\d_])(?:có\s+)?(?:đúng|phải)\s+(?:không|ko|k|hông|hem|chưa|chứ)"
+    r"(?:\s+(?:bạn|b|ạ|vậy|thế|nhỉ|nha))*[\s?.!]*$"
+)
+CONFIRMATION_TAIL_FOLDED = (
+    r"[\s,]*(?<![^\W\d_])(?:co\s+)?(?:dung|phai)\s+(?:khong|ko|k|hong|hem|chua|chu)"
     r"(?:\s+(?:ban|b|a|vay|the|nhi|nha))*[\s?.!]*$"
 )
 CONFIRMATION_PARTICLE = (

@@ -98,6 +98,9 @@ def load_synonyms(path: Path = SYNONYMS_PATH) -> list[tuple[str, str]]:
     return sorted(((s.lower(), d) for s, d in pairs.items()), key=lambda p: -len(p[0]))
 
 
+_TLD = re.compile(r"(?:com|vn|net|org|io|ai|gov|edu)(?![^\W\d_])")
+
+
 @dataclass
 class RetrievalResult:
     """Một kết quả truy hồi, kèm đủ thông tin để giải thích vì sao nó được chọn."""
@@ -701,7 +704,11 @@ class NewsRetriever:
         for s in sents:
             if out and len(s) >= 2 and s[0].islower() and s[1].islower():
                 prev = out[-1]
-                out[-1] = prev + ("" if prev.endswith(".") else " ") + s
+                # Không chèn dấu cách CHỈ khi đó là tên miền bị cắt ("Trip." + "com");
+                # còn lại thì có ("nói..." + "và rồi" -> "nói... và rồi" — review lần 2).
+                glue = "" if (prev.endswith(".") and not prev.endswith("..")
+                              and _TLD.match(s)) else " "
+                out[-1] = prev + glue + s
             else:
                 out.append(s)
         return out

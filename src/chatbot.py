@@ -56,8 +56,6 @@ import pandas as pd
 from config import (
     CATEGORY_SCOPED_THRESHOLD_FACTOR,
     CONFIG_RETRIEVAL,
-    CONFIRMATION_PARTICLE,
-    CONFIRMATION_TAIL,
     QUERY_FRAME_WORDS,
     RECOMMEND_WORDS,
     CORPUS_RAW_PATH,
@@ -72,7 +70,7 @@ from dialogue import DialogueState, Turn, parse_ordinal
 from entities import extract, expand_query
 from preprocess import has_diacritics, strip_accents, tokenize
 from intent_classifier import IntentClassifier
-from normalizer import TeencodeNormalizer, prepare_user_text
+from normalizer import TeencodeNormalizer, prepare_user_text, strip_confirmation
 from retriever import NewsRetriever, RetrievalResult
 
 
@@ -210,7 +208,6 @@ class NewsChatbot:
         # Dùng chung với evaluate.py — xem normalizer.prepare_user_text để biết
         # vì sao phải giữ nguyên "hệ quy chiếu dấu" của người dùng.
         user_text, normalizations = prepare_user_text(raw_text, self.normalizer)
-        user_text = self._strip_confirmation(user_text)
 
         # [1] Trích xuất thực thể + chuyên mục.
         info = extract(user_text, use_ner=self.use_ner)
@@ -314,46 +311,31 @@ class NewsChatbot:
         return BotReply(text=text, route="intent")
 
     def _act_browse(self, tag: str, user_text: str, info) -> BotReply:
+        # Câu CÒN CHỦ ĐỀ RIÊNG ngoài tên chuyên mục ("tin du lịch ninh bình", "thời tiết
+        # sao hỏa hôm nay") -> đi TÌM KIẾM, không liệt kê mục. _handle_retrieval tự ưu
+        # tiên tìm trong chuyên mục người dùng VỪA NÊU (ngưỡng nới 0.6x — tập ứng viên
+        # co lại nên điểm thấp hơn vẫn là bằng chứng đủ mạnh: "tin du lịch ninh bình",
+        # bài đúng 0.097, gấp 2.1 lần bài thứ hai trong mục), rồi nới ra toàn kho; không
+        # tìm được thì nói thẳng là không biết.
+        #
+        # Lỗi review 28/11/2026 (hai lần): trước đây câu có chủ đề mà tìm không ra thì
+        # (a) bị hỏi ngược "Bạn muốn xem chuyên mục nào?", hoặc (b) nếu phiên đã NHỚ
+        # một chuyên mục từ lượt trước thì bị tìm trong mục cũ với ngưỡng nới lỏng rồi
+        # liệt kê luôn mục cũ: sau "tin công nghệ mới nhất", hỏi "xem tin mới nhất về
+        # nấu phở" lại ra danh sách Công nghệ. Ngưỡng nới chỉ hợp lý cho chuyên mục
+        # NGƯỜI DÙNG tự nêu, không cho chuyên mục bot tự nhớ.
+        if self._has_topic_beyond_category(user_text, info.category or ""):
+            return self._handle_retrieval(user_text, info)
+
+        # Câu chỉ là "tin mới nhất" / "tin công nghệ": liệt kê mục vừa nêu, hoặc mục
+        # đã nhớ từ lượt trước ("còn tin nào nữa không" sau khi xem Công nghệ).
         category = info.category or self.state.last_category
         if not category:
-            # Classifier đoán là "duyệt chuyên mục" nhưng không có chuyên mục nào
-            # được nêu. Nếu câu vẫn có từ khóa nội dung ("tin ve dao hai nam"),
-            # thì người dùng đang hỏi một chủ đề cụ thể — đi tìm kiếm sẽ hữu ích
-            # hơn nhiều so với việc hỏi ngược lại "bạn muốn xem mục nào?".
-            if self._has_topic_beyond_category(user_text, ""):
-                # Câu CÓ chủ đề mà truy hồi không tìm được gì -> nói thẳng là không
-                # biết. Hỏi ngược "bạn muốn xem mục nào?" là trả lời sai chỗ: người
-                # dùng đã nêu rõ thứ họ cần ("thời tiết sao hỏa hôm nay"). Lỗi review
-                # 28/11/2026 — cũng chính là ca làm kiểm tra khói thất bại.
-                return self._handle_retrieval(user_text, info)
-
             cats = ", ".join(self.retriever.list_categories())
             return BotReply(
                 text=f"Bạn muốn xem chuyên mục nào? Hiện có: {cats}",
                 route="intent",
             )
-
-        # "tin du lịch ninh bình" vừa nêu chuyên mục VỪA nêu chủ đề cụ thể.
-        # Liệt kê cả mục sẽ bỏ mất "ninh bình" — thứ người dùng thực sự hỏi.
-        # Nếu còn từ khóa nội dung ngoài tên chuyên mục thì tìm kiếm trong mục
-        # đó thay vì liệt kê.
-        if self._has_topic_beyond_category(user_text, category):
-            # Dùng ngưỡng THẤP HƠN khi đã lọc theo chuyên mục.
-            # Lý do: ngưỡng 0.12 được dò trên toàn corpus 381 bài, nơi rủi ro
-            # trả nhầm là cao. Khi người dùng đã tự nêu chuyên mục, tập ứng
-            # viên co lại còn vài chục bài cùng chủ đề nên một điểm thấp hơn
-            # vẫn là bằng chứng đủ mạnh. Ví dụ "tin du lịch ninh bình": bài
-            # đúng đạt 0.097 — dưới ngưỡng toàn cục nhưng cao gấp 2.1 lần bài
-            # đứng thứ hai trong cùng chuyên mục.
-            scoped = self.retriever.search(
-                self._expand(user_text, info),
-                top_k=TOP_K,
-                category=category,
-                min_score=self.retriever.threshold * CATEGORY_SCOPED_THRESHOLD_FACTOR,
-            )
-            if scoped:
-                self.state.remember_results(scoped, user_text)
-                return self._format_retrieval(scoped, route="retrieval")
 
         results = self.retriever.browse(category, n=5)
         if not results:
@@ -404,22 +386,11 @@ class NewsChatbot:
             lines.append(f"{i}. {r.title}\n   {r.url}")
         return BotReply(text="\n".join(lines), route="intent", results=self.state.last_results)
 
-    # -- đuôi câu hỏi xác nhận ---------------------------------------------------
-    _CONFIRM_RE = re.compile(CONFIRMATION_TAIL)
-    _PARTICLE_RE = re.compile(CONFIRMATION_PARTICLE)
-
-    @classmethod
-    def _strip_confirmation(cls, text: str) -> str:
-        """Bỏ đuôi "đúng không / phải không / à / hả..." nếu phần còn lại >= 2 từ."""
-        low = text.lower()
-        folded = strip_accents(low)
-        m = cls._CONFIRM_RE.search(folded) if len(folded) == len(text) else None
-        if not m:
-            m = cls._PARTICLE_RE.search(low)
-        if not m or m.start() == 0:
-            return text
-        head = text[: m.start()].strip()
-        return head if len(head.split()) >= 2 else text
+    # -- đuôi câu hỏi xác nhận: nay nằm trong normalizer.prepare_user_text ---------
+    @staticmethod
+    def _strip_confirmation(text: str) -> str:
+        """Giữ để tương thích — xem normalizer.strip_confirmation."""
+        return strip_confirmation(text)
 
     # -- tham chiếu theo số thứ tự ("bài thứ hai") -----------------------------
     _ORDINAL_ACTIONS = ("summarize", "source", "recommend")

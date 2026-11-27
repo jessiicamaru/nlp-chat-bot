@@ -9,7 +9,7 @@
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-28 (Appendices G–J) |
-| **Deliverables** | source code, executed report notebook, 12 technical documents, 158 automated tests, Colab notebook for the RAG experiment |
+| **Deliverables** | source code, executed report notebook, 12 technical documents, 161 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -1370,6 +1370,7 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 14 | Safety-weighted intent criterion (`test_report_v7.txt`, `intent_e2e_v7.txt`) | **Yes** — criterion changed because of the trade-off seen in view 9 |
 | 15 | Spelling normalization re-measured with car questions (`orthography_report_v2.txt`) | **Yes** — enabled although the rule said off (Appendix J.5) |
 | 16 | Final figures on the 748-article corpus (`test_report_v8.txt`) | No |
+| 17 | Re-measured after the second review (`test_report_v9.txt`) | No — re-tuning gave identical parameters |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1805,3 +1806,11 @@ criterion, enabling spelling normalization) were prompted by errors already seen
 read as a second DEV set, no longer an "unseen" estimate; a fresh test set written by someone else is needed. The choice
 of the specific intent classifier (NB vs logreg, w, threshold) is essentially noise: the top configurations differ by
 0.1–0.3 points on 55 DEV queries; the only firm conclusion is that character n-gram features help.
+
+**J.6. Second review round.** (1) After browsing a category, a question on another topic ("latest news about
+cooking pho") still listed the old category — topical queries now always go to retrieval, and the remembered
+category is only used when the query has no topic; (2) `evaluate.py` did not strip confirmation tails like the bot —
+moved into `prepare_user_text` so both share one path; (3) "nên dùng không" was cut like "đúng không" — accented
+matching; (4) fragment merging dropped a space. Final TEST figures (`test_report_v9.txt`, 17th use of TEST,
+parameters unchanged): end-to-end news **101/122**, misspellings 90/122, out-of-scope refused 21/24; intent 18/26,
+safety 148/152; Recall@1 87.7%, MRR 0.916. 161 tests pass.

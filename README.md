@@ -92,17 +92,18 @@ từ chối. Không câu nào bị trả lời bằng thông tin sai, nhưng v�
 
 ### Số liệu hiện hành — kho 748 bài, sau khi sửa theo review (docs/12 mục 5–8)
 
-| Chỉ số trên TEST (`data/eval/test_report_v8.txt`) | Kết quả |
+| Chỉ số trên TEST (`data/eval/test_report_v9.txt`) | Kết quả |
 |---|---|
 | Recall@1 / MRR (thành phần) | 87,7% / 0,916 |
 | Intent accuracy / safety | 18/26 / 148/152 |
-| Đầu-cuối: câu tin tức -> đúng bài | 100/122 |
+| Đầu-cuối: câu tin tức -> đúng bài | 101/122 |
 | Đầu-cuối: câu ngoài phạm vi -> bot từ chối | **21/24** |
-| Đầu-cuối: câu gõ sai -> đúng bài | 89/122 |
+| Đầu-cuối: câu gõ sai -> đúng bài | 90/122 |
 
-Đã sửa theo một review độc lập: câu "…đúng không" bị từ chối, câu có chủ đề bị hỏi ngược
-chuyên mục, tóm tắt mở đầu bằng mảnh câu, race condition ở API, `.venv` hỏng. **Lưu ý:**
-tập TEST đã bị xem 8 lần và hai quyết định cuối được thúc đẩy bởi lỗi đã thấy — đọc các số
+Đã sửa theo hai lượt review độc lập: câu "…đúng không" bị từ chối, câu có chủ đề bị hỏi
+ngược chuyên mục hoặc ra danh sách chuyên mục đã xem trước đó, tóm tắt mở đầu bằng mảnh câu,
+race condition ở API, `.venv` hỏng, `evaluate.py` không đi cùng đường xử lý với bot. **Lưu ý:**
+tập TEST đã bị xem nhiều lần (tới `test_report_v9`) và hai quyết định cuối được thúc đẩy bởi lỗi đã thấy — đọc các số
 này như một tập DEV thứ hai (docs/12 mục 7).
 
 ### Tìm theo nghĩa và chuẩn hóa chính tả ([docs/12](docs/12-tim-theo-nghia-va-chinh-ta.md))
@@ -144,7 +145,7 @@ python src/api.py
 
 # Kiểm thử và đánh giá
 python tests/test_vectorizer.py     # đối chiếu TF-IDF / n-gram ký tự / Logistic Regression với sklearn + BM25
-python tests/test_chatbot.py        # 44 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
+python tests/test_chatbot.py        # 47 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
 python tests/test_rag.py            # 29 kiểm thử lớp RAG, không cần GPU
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec tự cài đặt (kiểm tra gradient)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST (Recall@k, MRR, F1, KTC 95%)
@@ -311,7 +312,7 @@ final-project/
 │   ├── 09-cai-thien-mo-hinh.md          # năm "đòn bẩy" cải thiện + ba ca sửa thật
 │   └── 10-word2vec-lab05.md             # Lab 05: có nên đưa Word2Vec vào bot? (không)
 ├── tests/test_vectorizer.py         # TF-IDF vs sklearn, BM25 vs tham chiếu
-├── tests/test_chatbot.py            # 44 kiểm thử hồi quy
+├── tests/test_chatbot.py            # 47 kiểm thử hồi quy
 ├── tests/test_rag.py                # 29 kiểm thử RAG (không cần GPU)
 ├── tests/test_word2vec.py           # 12 kiểm thử Word2Vec (gradient, kho đồ chơi)
 ├── tools/build_eval_sets.py         # sinh tập dev/test
@@ -406,7 +407,7 @@ TF-IDF (kiểm định dấu có cặp trên dev: 3 thắng / 3 thua / 106 hòa,
 Nguyên nhân có kiểm chứng: độ bão hòa tf của BM25 triệt tiêu mẹo lặp tiêu đề để
 tăng trọng số — MRR của BM25 tăng đều khi giảm bão hòa (tăng k1).
 
-**10. Kiểm thử hồi quy.** 44 test, mỗi cái ứng với một lỗi thật từng làm bot trả
+**10. Kiểm thử hồi quy.** 47 test, mỗi cái ứng với một lỗi thật từng làm bot trả
 lời sai mà không báo lỗi. Chúng đã bắt được hai lỗi thiết kế ngay lần chạy đầu.
 
 **11. Đã kiểm chứng vì sao KHÔNG sinh văn bản.** `src/generator.py` cài đặt
