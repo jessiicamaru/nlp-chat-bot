@@ -541,7 +541,7 @@ def evaluate_va_bot_cung_mot_duong_xu_ly():
     import evaluate
     b = bot()
     for q in ["bạn là chatbot à", "rybakina lên top 1 tg r hả", "giá đô ở ngân hàng giảm r à"]:
-        assert evaluate.prepared(q) == b.respond(q).normalized_input, q
+        assert evaluate.prepared(q) == b.respond(q).processed_input, q   # bản bot thật sự xử lý
 
 
 @test
@@ -552,6 +552,43 @@ def bo_duoi_xac_nhan_khong_cat_tu_noi_dung():
     assert s("iphone 18 có gì mới đúng không") == "iphone 18 có gì mới"
     assert s("iphone 18 co gi moi dung khong") == "iphone 18 co gi moi"
     assert NewsRetriever._merge_fragments(["Anh ấy nói...", "và rồi đi."]) == ["Anh ấy nói... và rồi đi."]
+
+
+@test
+def rag_nhan_cau_hoi_con_nguyen_duoi():
+    """Review lần 3: lớp RAG dựng prompt / chốt chặn tiền đề từ normalized_input — trường
+    này từng bị bỏ đuôi, nên câu bẫy "…từ năm 2015 phải không" thành câu khẳng định."""
+    from rag import is_question
+    q = "đảo Hải Nam miễn visa cho khách Việt từ năm 2015 phải không"
+    r = bot().respond(q)
+    assert r.normalized_input.endswith("phải không") and is_question(r.normalized_input)
+    assert r.processed_input == "đảo Hải Nam miễn visa cho khách Việt từ năm 2015"
+
+
+@test
+def duoi_khong_dau_trong_cau_co_dau():
+    from normalizer import strip_confirmation as s
+    assert s("iPhone 18 có gì mới dung khong") == "iPhone 18 có gì mới"
+    assert s("xe này có nên dùng không") == "xe này có nên dùng không"
+
+
+@test
+def tu_khoa_chuyen_muc_khong_tinh_la_chu_de_rieng():
+    """"tin ô tô mới nhất" là duyệt mục Xe (theo ngày), không phải tìm kiếm chủ đề "ô tô"."""
+    if "Xe" not in set(CORPUS["category"]):
+        print("      (bỏ qua: kho chưa có chuyên mục Xe)")
+        return
+    for q, cat in [("tin ô tô mới nhất", "Xe"), ("tin bóng đá mới nhất", "Thể thao")]:
+        r = bot().respond(q)
+        assert "Các bài mới nhất trong chuyên mục" in r.text and all(x.category == cat for x in r.results), q
+
+
+@test
+def don_vi_sau_so_khong_bi_doi_thanh_teencode():
+    """"cao 500 m à" từng thành "cao 500 mày"; "2 kg" thành "2 không"."""
+    n = TeencodeNormalizer()
+    assert n.normalize("cao 500 m, nặng 2 kg, chạy 3 km") == "cao 500 m, nặng 2 kg, chạy 3 km"
+    assert n.normalize("ở 2 e") == "ở 2 em"
 
 
 # ---------------------------------------------------------------------------

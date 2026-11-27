@@ -67,7 +67,7 @@ from config import (
     TOP_K,
 )
 from dialogue import DialogueState, Turn, parse_ordinal
-from entities import extract, expand_query
+from entities import CATEGORY_KEYWORDS, extract, expand_query
 from preprocess import has_diacritics, strip_accents, tokenize
 from intent_classifier import IntentClassifier
 from normalizer import TeencodeNormalizer, prepare_user_text, strip_confirmation
@@ -84,7 +84,8 @@ class BotReply:
     route: str = "fallback"                 # intent | retrieval | fallback
     results: list[RetrievalResult] = field(default_factory=list)
     entities: dict = field(default_factory=dict)
-    normalized_input: str = ""              # câu sau khi chuẩn hóa teencode
+    normalized_input: str = ""              # câu sau chuẩn hóa teencode, GIỮ đuôi "đúng không" (cho RAG)
+    processed_input: str = ""               # câu bot thật sự xử lý: đã bỏ đuôi xác nhận
     normalizations: list = field(default_factory=list)  # các cặp (gốc, đã sửa)
 
     @property
@@ -207,7 +208,10 @@ class NewsChatbot:
         # Phải chạy trước tách từ, vì word_tokenize không biết "bt", "k", "đc".
         # Dùng chung với evaluate.py — xem normalizer.prepare_user_text để biết
         # vì sao phải giữ nguyên "hệ quy chiếu dấu" của người dùng.
-        user_text, normalizations = prepare_user_text(raw_text, self.normalizer)
+        # Hai bản của cùng câu: `full` giữ đuôi "đúng không / à" (lớp RAG cần dạng HỎI để
+        # kiểm chứng tiền đề — review lần 3), `user_text` đã bỏ đuôi cho intent và truy hồi.
+        full, normalizations = prepare_user_text(raw_text, self.normalizer, strip_tail=False)
+        user_text = strip_confirmation(full)
 
         # [1] Trích xuất thực thể + chuyên mục.
         info = extract(user_text, use_ner=self.use_ner)
@@ -232,7 +236,8 @@ class NewsChatbot:
             reply.intent = tag or ""
             reply.confidence = confidence
 
-        reply.normalized_input = user_text
+        reply.normalized_input = full
+        reply.processed_input = user_text
         reply.normalizations = normalizations
         reply.entities = {
             "category": info.category,
@@ -517,7 +522,13 @@ class NewsChatbot:
             return out
 
         frame_syllables = syllables(list(QUERY_FRAME_WORDS) + list(extra))
-        category_syllables = syllables(tokenize(category, CONFIG_RETRIEVAL)) if category else set()
+        # Tên chuyên mục VÀ các từ khóa dẫn tới nó ("ô tô", "xe hơi" -> Xe; "bóng đá" ->
+        # Thể thao): "tin ô tô mới nhất" là duyệt mục Xe, không phải chủ đề riêng (review
+        # lần 3). Tách từ qua cùng pipeline nên "ô tô" -> "ôtô" khi bật chuẩn hóa chính tả.
+        category_syllables: set[str] = set()
+        if category:
+            for phrase in [category, *CATEGORY_KEYWORDS.get(category, [])]:
+                category_syllables |= syllables(tokenize(phrase, CONFIG_RETRIEVAL))
         skip = category_syllables | frame_syllables
         extra_tokens = {w.lower() for w in extra}
         if not has_diacritics(user_text):

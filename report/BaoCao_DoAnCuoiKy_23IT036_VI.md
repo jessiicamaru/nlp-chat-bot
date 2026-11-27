@@ -9,7 +9,7 @@
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 28/11/2026 (Phụ lục G–J) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 161 kiểm thử tự động, notebook Colab cho RAG |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 165 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -1362,6 +1362,7 @@ Câu hỏi: {question}
 | 15 | Chuẩn hóa chính tả đo lại với câu về xe (`orthography_report_v2.txt`) | **Có** — bật dù luật cho tắt (Phụ lục J.5) |
 | 16 | Số liệu cuối trên kho 748 bài (`test_report_v8.txt`) | Không |
 | 17 | Đo lại sau review lần 2 (`test_report_v9.txt`) | Không — tham số dò lại y hệt |
+| 18 | Đo lại sau review lần 3 (`test_report_v10.txt`) | Không — số liệu y hệt lần 17 |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1781,3 +1782,10 @@ chủ đề; (2) `evaluate.py` không bỏ đuôi xác nhận như bot — chuy�
 (3) "nên dùng không" bị cắt như "đúng không" — so đúng dấu; (4) ghép mảnh câu thiếu dấu cách. Số liệu TEST cuối
 (`test_report_v9.txt`, lần dùng TEST thứ 17, tham số không đổi): đầu-cuối tin tức **101/122**, gõ sai 90/122, từ
 chối ngoài phạm vi 21/24; intent 18/26, safety 148/152; Recall@1 87,7%, MRR 0,916. 161 kiểm thử đạt.
+
+**J.7. Sửa theo review lần 3.** Lớp RAG từng nhận câu hỏi đã bị bỏ đuôi xác nhận, nên câu bẫy dạng "…phải
+không", "…rồi à" thành câu khẳng định — nay `BotReply` giữ hai bản (`normalized_input` giữ đuôi cho RAG,
+`processed_input` đã bỏ đuôi cho intent và truy hồi). Thêm: bỏ đuôi cho câu trộn có dấu / không dấu; từ khóa
+chuyên mục ("ô tô", "bóng đá") tính như tên mục; đơn vị sau số ("500 m", "2 kg") không còn bị chuẩn hóa teencode
+thành "mày", "không" (lỗi này cũng đã có mặt trong các lần chạy RAG — xem ghi chú tái lập ở `docs/07`). Số liệu
+TEST lần 18 (`test_report_v10.txt`) y hệt lần 17. 165 kiểm thử đạt.
