@@ -1813,6 +1813,94 @@ print(subprocess.run([sys.executable, "-X", "utf8", str(PROJECT_DIR / "tools" / 
 graded[(graded.is_gold_url == 0) & (graded.relevance_0_1_2 > 0)][["query", "rank", "title", "relevance_0_1_2", "reason"]]
 """)
 
+# ---------------------------------------------------------------- PART K3 ---
+md(r"""
+---
+# PHẦN K3 — TÌM THEO NGHĨA VÀ CHUẨN HÓA CHÍNH TẢ
+
+Hai thí nghiệm cuối cho bài toán "khác chữ, cùng nghĩa" (`docs/12`, Phụ lục J của
+báo cáo). Đo trên kho **532 bài**.
+
+**Ví dụ khởi đầu — "xe hơi" và "ô tô".** Hỏi "thị trường xe hơi", bot từ chối. Lý
+do không phải đồng nghĩa: kho không có bài nào về ô tô.
+""")
+
+code(r"""
+_txt = (df["title"].fillna("") + " " + df["text"].fillna("")).str.lower()
+for w in ["ô tô", "ôtô", "xe hơi", "xe máy"]:
+    print(f"{w!r:10} xuất hiện trong {int(_txt.str.contains(w, regex=False).sum()):>3} bài")
+""")
+
+md(r"""
+## K3.1. Tìm theo nghĩa bằng sentence embedding — kết quả DƯƠNG, tùy chọn
+
+Mô hình `paraphrase-multilingual-MiniLM-L12-v2` (phần mở rộng Lab 10) mã hóa tiêu đề
++ mô tả mỗi bài; dùng làm **đường dự phòng cuối** sau TF-IDF và n-gram ký tự. Câu trả
+lời vẫn trích nguyên văn. Vì là mô hình tiền huấn luyện (~750 MB), lớp này **mặc định
+tắt** — bật bằng `python src/cli.py --semantic`.
+
+Chẩn đoán và dò ngưỡng trên DEV, báo cáo trên TEST (`tools/exp_semantic.py`):
+""")
+
+code(r"""
+rep = (DATA_DIR / "eval" / "semantic_report.txt").read_text(encoding="utf-8")
+print(rep[rep.index("CHẨN ĐOÁN"): rep.index("   ngưỡng")].strip())
+print("...")
+print(rep[rep.index("-> ngưỡng tốt nhất"): rep.index("  câu từ khóa")].strip())
+print()
+print(rep[rep.index("PHA 2"):].strip())
+""")
+
+md(r"""
+Embedding **thua** TF-IDF trên câu từ khóa nhưng **thắng hẳn** trên câu diễn đạt lại —
+nên nó là đường dự phòng chứ không thay thế. Đầu-cuối qua `bot.respond()`:
+""")
+
+code(r"""
+print((DATA_DIR / "eval" / "semantic_e2e.txt").read_text(encoding="utf-8").split("\n\n>>")[0])
+""")
+
+code(r"""
+# Chạy thử với lớp tìm theo nghĩa BẬT (cần sentence-transformers + mô hình đã tải)
+try:
+    sem_bot = _bdb(semantic=True)
+    for q in ["phi cơ phải đáp khẩn cấp cần biết gì", "thị trường xe hơi"]:
+        r = sem_bot.respond(q)
+        match = r.results[0].match if r.results else "-"
+        print(f"Bạn : {q}\nBot : [{r.route} / {match}]\n      " + r.text[:260].replace("\n", "\n      ") + "\n")
+except Exception as exc:
+    print("Không chạy được lớp tìm theo nghĩa trên máy này:", exc)
+""")
+
+md(r"""
+## K3.2. Chuẩn hóa chính tả — kết quả ÂM
+
+Cùng một từ viết nhiều kiểu: dấu thanh kiểu mới ("hoà", "thuỷ") / kiểu cũ ("hòa",
+"thủy" — kiểu của VnExpress), "kĩ"/"kỹ", "ô tô"/"ôtô". `preprocess.normalize_orthography`
+đưa về dạng của kho:
+""")
+
+code(r"""
+from preprocess import normalize_orthography
+for s in ["hoà bình", "thuỷ điện", "kĩ thuật ô tô", "uỷ ban", "quý khách", "hoàn thành"]:
+    print(f"{s!r:18} -> {normalize_orthography(s)!r}")
+""")
+
+md(r"""
+Đo trên **biến thể chính tả** sinh từ câu dev/test (`tools/build_orthography_sets.py`,
+`tools/exp_orthography.py`). Luật: bật nếu câu biến thể trên DEV được trả lời đúng nhiều hơn.
+""")
+
+code(r"""
+print((DATA_DIR / "eval" / "orthography_report.txt").read_text(encoding="utf-8"))
+""")
+
+md(r"""
+Không tăng (8/8 → 8/8 trên dev): mỗi câu biến thể chỉ đổi một từ, các từ còn lại đã
+đủ tìm ra bài → **tắt** (`ORTHOGRAPHY_ENABLED = False`). Giới hạn: chưa đo câu rất
+ngắn mà từ bị ảnh hưởng là từ khóa duy nhất ("thuỷ điện").
+""")
+
 # ---------------------------------------------------------------- PART L ----
 md(r"""
 ---
@@ -1928,6 +2016,8 @@ python src/evaluate.py              # dò trên DEV, báo cáo trên TEST
 - [x] Sau nộp: Logistic Regression tự cài đặt + n-gram ký tự cho intent (Lab 06, 09),
       gợi ý bài tương tự (Lab 10, RASA 3), chọn bài theo số thứ tự, thí nghiệm bảng đồng
       nghĩa (RASA 1, kết quả âm) — Phần K2
+- [x] Tìm theo nghĩa bằng sentence embedding (tùy chọn, câu diễn đạt lại 14 → 18/28) và
+      thí nghiệm chuẩn hóa chính tả (kết quả âm) — Phần K3
 - [x] Giao diện CLI + Web
 - [x] Notebook đã Run và lưu output
 """)

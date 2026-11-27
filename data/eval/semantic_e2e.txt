@@ -1,8 +1,6 @@
 Đầu-cuối trên TEST qua bot.respond(), chỉ đổi lớp tìm theo nghĩa
 [TẮT] tin tức  83.6%  (102/122, KTC95% 76%–89%) | diễn đạt lại  50.0%  (14/28, KTC95% 33%–67%) | gõ sai  75.4%  (92/122, KTC95% 67%–82%) | từ chối ngoài phạm vi  66.7%  (16/24, KTC95% 47%–82%)
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  40%|███▉      | 79/199 [00:00<00:00, 756.27it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 1651.41it/s]
 [BẬT 0.65] tin tức  84.4%  (103/122, KTC95% 77%–90%) | diễn đạt lại  64.3%  (18/28, KTC95% 46%–79%) | gõ sai  78.7%  (96/122, KTC95% 71%–85%) | từ chối ngoài phạm vi  62.5%  (15/24, KTC95% 43%–79%)
-Loading weights:   0%|          | 0/199 [00:00<?, ?it/s]Loading weights:  24%|██▍       | 48/199 [00:00<00:00, 454.98it/s]Loading weights:  59%|█████▉    | 118/199 [00:00<00:00, 595.91it/s]Loading weights: 100%|██████████| 199/199 [00:00<00:00, 919.10it/s]
 
 >> phi cơ phải đáp khẩn cấp cần biết gì | retrieval semantic
    _(Không có từ khóa nào khớp — đây là bài GẦN NGHĨA nhất với câu hỏi, bạn kiểm tra lại giúp mình:)_

@@ -8,8 +8,8 @@
 | **Student ID** | 23IT036 |
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
-| **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-27 (29 commits total, Appendices G–I) |
-| **Deliverables** | source code, executed report notebook, 11 technical documents, 148 automated tests, Colab notebook for the RAG experiment |
+| **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-28 (Appendices G–J) |
+| **Deliverables** | source code, executed report notebook, 12 technical documents, 151 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -45,7 +45,10 @@ from-scratch Logistic Regression (Lab 06)**, selected on DEV, raising TEST inten
 (16 → 21/26; 5 fixed, 0 broken) at the cost of out-of-scope refusals dropping 19 → 16/24; it also added
 **similar-article recommendation** (Lab 10 / RASA 3) and **ordinal references** ("summarize the second article").
 A hand-written synonym table (RASA 1) produced another negative result and is disabled. Hand-grading the top-5 of
-30 TEST queries (Lab 10) gives **P@1 = 30/30**, versus 28/30 by URL labels.
+30 TEST queries (Lab 10) gives **P@1 = 30/30**, versus 28/30 by URL labels. Finally (Appendix J), an optional
+**semantic search** layer with pretrained sentence embeddings — disabled by default — raises correctly answered
+paraphrases from 14 to **18/28** without increasing wrong answers; spelling normalization ("hoà"/"hòa",
+"ô tô"/"ôtô") was a negative result.
 
 **Keywords:** Vietnamese chatbot, TF-IDF, BM25, Naive Bayes, Logistic Regression, character n-grams, lexical
 normalization, teencode, information retrieval, content-based recommendation, RAG, PhoGPT, held-out evaluation,
@@ -1175,6 +1178,8 @@ but 7 with wrong indices, v2 does not ask for citations; latency — v2 1.18 s (
 
 1. **No synonym understanding** — TF-IDF matches surface forms ("xe hơi" does not find "ô tô"). Both self-trained
    Word2Vec (Appendix H) and a hand-written synonym table (Appendix I.4) were tried; neither increased correct answers.
+   The optional semantic layer (pretrained embeddings, Appendix J.1) handles part of it (paraphrases 14 → 18/28), but the
+   from-scratch core still does not understand synonyms.
 2. **The core is 100% extractive**, without reasoning or paraphrasing; the RAG layer paraphrases but is not more
    truthful.
 3. **Static knowledge base**, updated by re-crawling and rebuilding the index (every term's IDF changes).
@@ -1291,6 +1296,8 @@ Values in `src/config.py` after Appendix I (submitted version: intent NB / word 
 | `FUZZY_THRESHOLD`, `FUZZY_CHAR_N` | 0.52; 3 | tuned on DEV (Appendix G.2) |
 | `SIMILAR_TOP_K`, `SIMILAR_MIN_SCORE` | 3; 0.05 | set by hand (no "similar article" labels) |
 | `SYNONYMS_ENABLED` | False | pre-registered rule, Appendix I.4 |
+| `SEMANTIC_ENABLED`, `SEMANTIC_THRESHOLD` | False (enable with `--semantic`); 0.65 | tuned on DEV, Appendix J.1 |
+| `ORTHOGRAPHY_ENABLED` | False | pre-registered rule, Appendix J.2 |
 | `RANKING_METHOD` | `tfidf` | sign test on DEV |
 | `BM25_K1`, `BM25_B` | 2.0; 0.9 | best BM25 configuration on DEV |
 | `TOP_K` | 3 | — |
@@ -1358,6 +1365,8 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 9 | Branch `cai-tien-tu-labs`: logreg / character n-gram intent (`_v6.txt`, Appendix I.3) | No — the refusal trade-off is reported, not re-tuned |
 | 10 | Synonym table on/off (`synonyms_report.txt`, Appendix I.4) | No — already decided OFF on DEV |
 | 11 | End-to-end before/after the intent configuration (`intent_e2e_before_after.txt`) | No |
+| 12 | Spelling normalization on/off (`orthography_report.txt`, Appendix J.2) | No — already decided OFF on DEV |
+| 13 | Semantic search: component (`semantic_report.txt`) and end-to-end (`semantic_e2e.txt`), Appendix J.1 | No — threshold fixed on DEV |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1370,7 +1379,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 python tests/test_vectorizer.py     # 73 checks: TF-IDF / BM25 / char n-grams / Logistic Regression vs sklearn
-python tests/test_chatbot.py        # 34 regression tests
+python tests/test_chatbot.py        # 37 regression tests
 python tests/test_rag.py            # 29 RAG tests (no GPU)
 python tests/test_word2vec.py       # 12 Word2Vec tests (Appendix H)
 python src/evaluate.py              # tune on DEV, report on TEST
@@ -1398,6 +1407,8 @@ RAG: run `python tools/build_rag_notebook.py` and `python tools/make_colab_bundl
 | `data/eval/intent_e2e_before_after.txt` | end-to-end before/after the intent configuration (Appendix I.3) |
 | `data/eval/relevance_pool.csv`, `relevance_graded.csv`, `relevance_report.txt` | manual Precision@k: blank template / graded / results (Appendix I.6) |
 | `data/resources/synonyms_vi.json` | synonym table (disabled) |
+| `data/eval/semantic_report.txt`, `semantic_e2e.txt` | semantic search (Appendix J.1) |
+| `data/eval/orthography_report.txt`, `dev_chinh_ta.json`, `test_chinh_ta.json` | spelling normalization (Appendix J.2) |
 | `data/eval/rag/run1_results.json`, `run1_samples.csv` | RAG run 1 |
 | `data/eval/rag/run2_results.json`, `run2_samples.csv` | RAG run 2 |
 | `data/eval/rag/run3_test_results.json`, `run3_test_samples.csv` | RAG run 3 (TEST) |
@@ -1406,7 +1417,7 @@ RAG: run `python tools/build_rag_notebook.py` and `python tools/make_colab_bundl
 | `data/eval/rag/dev_traps.json`, `test_traps.json` | trap sets |
 | `notebooks/FinalProject_Chatbot_23IT036.ipynb` | report notebook (executed; Part K2 = Appendix I) |
 | `notebooks/RAG_PhoGPT_Colab.ipynb` | Colab notebook for RAG |
-| `docs/01..11` | technical documents by topic (`docs/11` = Appendix I) |
+| `docs/01..12` | technical documents by topic (`docs/11` = Appendix I, `docs/12` = Appendix J) |
 
 ### Appendix F — Regression Tests
 
@@ -1415,7 +1426,7 @@ The submitted version had the 21 tests below. Appendix G added 5 (`crawl_them_ba
 `tu_vo_nghia_khong_lot_qua_du_phong`); Appendix I added 8 (`goi_y_bai_tuong_tu_theo_bai_vua_xem`,
 `goi_y_khi_chua_xem_bai_nao`, `goi_y_kem_chu_de_van_tra_loi_cau_hoi`, `similar_khop_cosine_va_bo_chinh_no`,
 `nhan_dien_so_thu_tu`, `chon_bai_theo_so_trong_danh_sach`, `goi_y_tuong_tu_cho_bai_thu_hai`,
-`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`) — 34 in total. The 21 original tests:
+`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`); Appendix J added 3 (`chuan_hoa_chinh_ta_dung_va_khong_pha_tu`, `lop_theo_nghia_tat_thi_khong_nap_mo_hinh`, `lop_theo_nghia_cuu_cau_dien_dat_lai`) — 37 in total. The 21 original tests:
 
 `regex_bat_duoc_phan_tram`, `nhan_dien_cau_khong_dau`, `cau_khong_dau_khong_qua_word_tokenize`,
 `loc_tu_khung_khong_lam_rong_query`, `tu_khung_chi_co_mot_nguon_duy_nhat`, `teencode_duoc_chuan_hoa`,
@@ -1698,3 +1709,57 @@ only 30 queries).
 TF-IDF + SVM; slot filling (Lab 09, RASA 1) — a news bot has no mandatory information to ask for; semantic search with
 sentence embeddings (Lab 10 extension) — needs a pretrained model; if done, it would be like RAG: optional, disabled
 by default.
+
+---
+
+### Appendix J — Semantic Search and Spelling Normalization (branch `tim-theo-nghia`)
+
+Two experiments on the remaining "different words, same meaning" problem after Appendices H and I.
+Measured on the **532-article** corpus with the usual procedure: pre-registered rule, tuned on DEV,
+reported once on TEST. Details: `docs/12-tim-theo-nghia-va-chinh-ta.md`.
+
+**J.0. Motivating example.** "thị trường xe hơi" (car market) is refused, but not because of synonyms:
+the corpus contains "ô tô" (spaced) in **0** articles and "ôtô" (VnExpress's joined spelling) in 23
+articles that only mention cars in passing — the 8 crawled categories contain **no car articles**. The
+refusal is correct. The example separates two problems: understanding MEANING (J.1) and one word with
+several spellings (J.2).
+
+**J.1. Semantic search with sentence embeddings — a POSITIVE result, optional.** The model
+`paraphrase-multilingual-MiniLM-L12-v2` (the Lab 10 extension's model) encodes each article's title +
+description (532 × 384); it is the **last fallback** after TF-IDF and character n-grams, accepting the top
+article when the embedding cosine ≥ the threshold. Answers are still verbatim extracts, with a "closest in
+meaning — please check" note.
+
+DEV diagnostics: embedding-only R@1 is 74.6% on keyword queries (TF-IDF 97%) but **89.5%** on paraphrases
+(TF-IDF 58%) — the two methods complement each other. Out-of-scope embedding scores (median 0.41, max 0.60)
+separate from correct articles (median 0.72) — unlike averaged Word2Vec (Appendix H.4), so it can act as a
+refusal threshold.
+
+Rule: on the pooled four DEV sets, score = correct − wrong − answered out-of-scope; pick the best threshold;
+enable if clearly better than off. Result: threshold **0.65**, score 202 → 210 → **worth enabling**.
+
+| | DEV off → on | TEST off → on |
+|---|---|---|
+| keyword queries — correct | 111 → 112 / 114 | 107 → 110 / 122 |
+| paraphrases — correct | 7 → 11 / 19 | **13 → 18 / 28** |
+| misspelled queries — correct | 98 → 102 / 114 | 95 → 100 / 122 |
+| wrong article (all sets) | 12 → 13 | 18 → 18 |
+| out-of-scope answered | 2 → 2 / 36 | 3 → 4 / 24 |
+
+End-to-end through `bot.respond()` on TEST: paraphrases **14 → 18/28**, misspellings 92 → 96, news
+questions 102 → 103; out-of-scope refusals 16 → 15/24. This is the first approach to synonyms/paraphrases
+with a measurable benefit (after Word2Vec in Appendix H and the synonym table in Appendix I.4). Because it is
+a pretrained model (~750 MB with PyTorch) outside the from-scratch core, the layer is **disabled by default**
+and enabled with `python src/cli.py --semantic` — the same position as RAG, but unlike RAG it helps without
+increasing wrong answers.
+
+**J.2. Spelling normalization — a NEGATIVE result.** `preprocess.normalize_orthography` maps several
+spellings of one word to the corpus form: new-style → old-style tone placement ("hoà" → "hòa", "thuỷ" →
+"thủy"; "quý", "hoàn" untouched), i/y ("kĩ" → "kỹ", "lí" → "lý"), spaced → joined ("ô tô" → "ôtô"). The
+VnExpress corpus is highly consistent (old style, "kỹ/lý/mỹ", "ôtô") while many keyboards produce the new
+style. Existing eval sets follow the corpus style, so **spelling variants** of DEV/TEST queries were generated
+(8 DEV, 6 TEST). Rule: enable if more DEV variants are answered correctly.
+
+Result: DEV 8/8 → 8/8, TEST 5/6 → 5/6, no set worse → **disabled**. Each variant changes a single word and
+the remaining words already find the article. Limitation: the variant set is small and "easy"; very short
+queries whose only keyword is affected ("thuỷ điện") were not measured.

@@ -8,8 +8,8 @@
 | **Mã số sinh viên** | 23IT036 |
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
-| **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 27/11/2026 (tổng 29 commit, Phụ lục G–I) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 11 tài liệu kỹ thuật, 148 kiểm thử tự động, notebook Colab cho RAG |
+| **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 28/11/2026 (Phụ lục G–J) |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 151 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -48,6 +48,9 @@ bộ phân loại ý định chuyển sang **n-gram ký tự (Lab 09) + Logistic
 19 → 16/24; thêm **gợi ý bài tương tự** (Lab 10 / RASA 3) và **chọn bài theo số thứ tự**
 ("tóm tắt bài thứ hai"); một bảng đồng nghĩa viết tay (RASA 1) cho thêm một kết quả âm và
 được tắt. Chấm tay top-5 của 30 câu TEST (Lab 10) cho **P@1 = 30/30**, so với 28/30 theo nhãn URL.
+Cuối cùng (Phụ lục J), một lớp **tìm theo nghĩa** bằng sentence embedding huấn luyện sẵn — tùy chọn, mặc
+định tắt — nâng câu hỏi diễn đạt lại được trả lời đúng từ 14 lên **18/28** mà không tăng câu trả lời sai;
+chuẩn hóa chính tả ("hoà"/"hòa", "ô tô"/"ôtô") cho kết quả âm.
 
 **Từ khóa:** chatbot tiếng Việt, TF-IDF, BM25, Naive Bayes, Logistic Regression, n-gram ký
 tự, chuẩn hóa từ vựng, teencode, truy hồi thông tin, gợi ý nội dung, RAG, PhoGPT, đánh giá
@@ -1176,7 +1179,8 @@ cầu trích dẫn; độ trễ — v2 1,18 s (p90 3,07 s), v1 1,49 s (p90 4,00 
 
 1. **Không hiểu từ đồng nghĩa** — TF-IDF so khớp mặt chữ ("xe hơi" không tìm ra "ô tô"). Đã thử
    Word2Vec tự huấn luyện (Phụ lục H) và bảng đồng nghĩa viết tay (Phụ lục I.4): cả hai đều không
-   tăng số câu trả lời đúng.
+   tăng số câu trả lời đúng. Lớp tìm theo nghĩa tùy chọn (embedding huấn luyện sẵn, Phụ lục J.1) xử lý
+   được một phần (câu diễn đạt lại 14 → 18/28), nhưng lõi tự cài đặt vẫn không hiểu đồng nghĩa.
 2. **Lõi trích xuất 100%**, không suy luận hay diễn đạt lại; lớp RAG diễn đạt lại được nhưng không trung
    thực hơn.
 3. **Kho tri thức tĩnh**, cập nhật bằng cách crawl lại và dựng lại index (IDF của mọi term đổi theo).
@@ -1293,6 +1297,8 @@ Giá trị trong `src/config.py` sau Phụ lục I (bản nộp: intent NB / t�
 | `FUZZY_THRESHOLD`, `FUZZY_CHAR_N` | 0,52; 3 | dò trên DEV (Phụ lục G.2) |
 | `SIMILAR_TOP_K`, `SIMILAR_MIN_SCORE` | 3; 0,05 | đặt tay (không có nhãn "bài tương tự") |
 | `SYNONYMS_ENABLED` | False | luật viết trước, Phụ lục I.4 |
+| `SEMANTIC_ENABLED`, `SEMANTIC_THRESHOLD` | False (bật bằng `--semantic`); 0,65 | dò trên DEV, Phụ lục J.1 |
+| `ORTHOGRAPHY_ENABLED` | False | luật viết trước, Phụ lục J.2 |
 | `RANKING_METHOD` | `tfidf` | kiểm định dấu trên DEV |
 | `BM25_K1`, `BM25_B` | 2,0; 0,9 | cấu hình BM25 tốt nhất trên DEV |
 | `TOP_K` | 3 | — |
@@ -1350,6 +1356,8 @@ Câu hỏi: {question}
 | 9 | Nhánh `cai-tien-tu-labs`: intent logreg / n-gram ký tự (`_v6.txt`, Phụ lục I.3) | Không — đánh đổi từ chối được báo cáo, không chỉnh lại |
 | 10 | Bảng đồng nghĩa bật/tắt (`synonyms_report.txt`, Phụ lục I.4) | Không — đã quyết TẮT từ DEV |
 | 11 | Đầu-cuối trước/sau cấu hình intent (`intent_e2e_before_after.txt`) | Không |
+| 12 | Chuẩn hóa chính tả bật/tắt (`orthography_report.txt`, Phụ lục J.2) | Không — đã quyết TẮT từ DEV |
+| 13 | Tìm theo nghĩa: thành phần (`semantic_report.txt`) và đầu-cuối (`semantic_e2e.txt`), Phụ lục J.1 | Không — ngưỡng chốt trên DEV |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1362,7 +1370,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 python tests/test_vectorizer.py     # 73 kiểm tra: TF-IDF / BM25 / n-gram ký tự / Logistic Regression vs sklearn
-python tests/test_chatbot.py        # 34 kiểm thử hồi quy
+python tests/test_chatbot.py        # 37 kiểm thử hồi quy
 python tests/test_rag.py            # 29 kiểm thử RAG (không GPU)
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec (Phụ lục H)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST
@@ -1390,6 +1398,8 @@ RAG: `python tools/build_rag_notebook.py` và `python tools/make_colab_bundle.py
 | `data/eval/intent_e2e_before_after.txt` | đầu-cuối trước/sau cấu hình intent (Phụ lục I.3) |
 | `data/eval/relevance_pool.csv`, `relevance_graded.csv`, `relevance_report.txt` | bảng chấm tay Precision@k: mẫu trống / đã chấm / kết quả (Phụ lục I.6) |
 | `data/resources/synonyms_vi.json` | bảng đồng nghĩa (đang tắt) |
+| `data/eval/semantic_report.txt`, `semantic_e2e.txt` | tìm theo nghĩa (Phụ lục J.1) |
+| `data/eval/orthography_report.txt`, `dev_chinh_ta.json`, `test_chinh_ta.json` | chuẩn hóa chính tả (Phụ lục J.2) |
 | `data/eval/rag/run1_results.json`, `run1_samples.csv` | RAG lần 1 |
 | `data/eval/rag/run2_results.json`, `run2_samples.csv` | RAG lần 2 |
 | `data/eval/rag/run3_test_results.json`, `run3_test_samples.csv` | RAG lần 3 (TEST) |
@@ -1398,7 +1408,7 @@ RAG: `python tools/build_rag_notebook.py` và `python tools/make_colab_bundle.py
 | `data/eval/rag/dev_traps.json`, `test_traps.json` | bộ câu bẫy |
 | `notebooks/FinalProject_Chatbot_23IT036.ipynb` | notebook báo cáo (đã chạy; Phần K2 = Phụ lục I) |
 | `notebooks/RAG_PhoGPT_Colab.ipynb` | notebook Colab cho RAG |
-| `docs/01..11` | tài liệu kỹ thuật theo từng chủ đề (`docs/11` = Phụ lục I) |
+| `docs/01..12` | tài liệu kỹ thuật theo từng chủ đề (`docs/11` = Phụ lục I, `docs/12` = Phụ lục J) |
 
 ### Phụ lục F — Danh sách kiểm thử hồi quy
 
@@ -1407,7 +1417,7 @@ Bản nộp có 21 ca (dưới đây). Phụ lục G thêm 5 ca (`crawl_them_bai
 `tu_vo_nghia_khong_lot_qua_du_phong`); Phụ lục I thêm 8 ca (`goi_y_bai_tuong_tu_theo_bai_vua_xem`,
 `goi_y_khi_chua_xem_bai_nao`, `goi_y_kem_chu_de_van_tra_loi_cau_hoi`, `similar_khop_cosine_va_bo_chinh_no`,
 `nhan_dien_so_thu_tu`, `chon_bai_theo_so_trong_danh_sach`, `goi_y_tuong_tu_cho_bai_thu_hai`,
-`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`) — tổng 34. 21 ca của bản nộp:
+`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`); Phụ lục J thêm 3 ca (`chuan_hoa_chinh_ta_dung_va_khong_pha_tu`, `lop_theo_nghia_tat_thi_khong_nap_mo_hinh`, `lop_theo_nghia_cuu_cau_dien_dat_lai`) — tổng 37. 21 ca của bản nộp:
 
 `regex_bat_duoc_phan_tram`, `nhan_dien_cau_khong_dau`, `cau_khong_dau_khong_qua_word_tokenize`,
 `loc_tu_khung_khong_lam_rong_query`, `tu_khung_chi_co_mot_nguon_duy_nhat`, `teencode_duoc_chuan_hoa`,
@@ -1671,3 +1681,55 @@ thấp** chất lượng hạng 1 khoảng 7 điểm phần trăm trên mẫu n�
 TF-IDF + SVM; slot filling (Lab 09, RASA 1) — bot tin tức không có thông tin bắt buộc phải hỏi lại; tìm
 kiếm ngữ nghĩa bằng sentence embedding (mở rộng Lab 10) — cần mô hình tiền huấn luyện, nếu làm thì như RAG:
 lớp tùy chọn, mặc định tắt.
+
+---
+
+### Phụ lục J — Tìm theo nghĩa và chuẩn hóa chính tả (nhánh `tim-theo-nghia`)
+
+Hai thí nghiệm cho bài toán "khác chữ, cùng nghĩa" còn lại sau Phụ lục H, I. Đo trên kho
+**532 bài**, cùng quy trình: luật viết trước, dò trên DEV, báo cáo một lần trên TEST.
+Chi tiết: `docs/12-tim-theo-nghia-va-chinh-ta.md`.
+
+**J.0. Ví dụ khởi đầu.** "thị trường xe hơi" bị từ chối, nhưng lý do không phải đồng nghĩa: kho
+có "ô tô" (tách) **0 bài**, "ôtô" (liền, kiểu VnExpress) 23 bài nhưng chỉ nhắc thoáng qua — 8
+chuyên mục đã crawl **không có bài nào về ô tô**. Bot từ chối là đúng. Ví dụ này tách ra hai vấn
+đề: hiểu NGHĨA (J.1) và cùng một từ viết nhiều kiểu (J.2).
+
+**J.1. Tìm theo nghĩa bằng sentence embedding — kết quả DƯƠNG, tùy chọn.** Mô hình
+`paraphrase-multilingual-MiniLM-L12-v2` (đúng mô hình phần mở rộng Lab 10) mã hóa tiêu đề + mô tả
+mỗi bài (532 × 384); dùng làm **đường dự phòng cuối** sau TF-IDF và n-gram ký tự, chấp nhận khi
+cosine embedding ≥ ngưỡng. Câu trả lời vẫn trích nguyên văn, kèm lời nhắc "bài gần nghĩa nhất".
+
+Chẩn đoán trên DEV: R@1 chỉ dùng embedding là 74,6% với câu từ khóa (TF-IDF 97%) nhưng **89,5%**
+với câu diễn đạt lại (TF-IDF 58%) — hai phương pháp bổ sung nhau. Điểm embedding của câu ngoài phạm
+vi (trung vị 0,41, max 0,60) tách khỏi bài đúng (trung vị 0,72) — khác Word2Vec trung bình (Phụ lục
+H.4), làm được ngưỡng từ chối.
+
+Luật: trên DEV gộp 4 tập, điểm = đúng − sai − câu ngoài phạm vi bị trả lời; chọn ngưỡng tốt nhất,
+bật nếu hơn hẳn khi tắt. Kết quả: ngưỡng **0,65**, điểm 202 → 210 → **đáng bật**.
+
+| | DEV tắt → bật | TEST tắt → bật |
+|---|---|---|
+| câu từ khóa — trả lời đúng | 111 → 112 / 114 | 107 → 110 / 122 |
+| câu diễn đạt lại — trả lời đúng | 7 → 11 / 19 | **13 → 18 / 28** |
+| câu gõ sai — trả lời đúng | 98 → 102 / 114 | 95 → 100 / 122 |
+| trả lời sai bài (cộng các tập) | 12 → 13 | 18 → 18 |
+| câu ngoài phạm vi bị trả lời | 2 → 2 / 36 | 3 → 4 / 24 |
+
+Đầu-cuối qua `bot.respond()` trên TEST: câu diễn đạt lại **14 → 18/28**, gõ sai 92 → 96, tin tức
+102 → 103; câu ngoài phạm vi bị từ chối 16 → 15/24. Đây là lần đầu một hướng xử lý từ đồng nghĩa /
+diễn đạt lại có lợi đo được (sau Word2Vec ở Phụ lục H và bảng đồng nghĩa ở Phụ lục I.4). Vì là mô hình
+tiền huấn luyện (~750 MB với PyTorch) nằm ngoài yêu cầu lõi tự cài đặt, lớp này **mặc định tắt**, bật
+bằng `python src/cli.py --semantic` — cùng vị trí với RAG, nhưng khác RAG ở chỗ có lợi mà không tăng
+số câu trả lời sai.
+
+**J.2. Chuẩn hóa chính tả — kết quả ÂM.** `preprocess.normalize_orthography` đưa cùng một từ viết
+nhiều kiểu về dạng của kho: dấu thanh kiểu mới → kiểu cũ ("hoà" → "hòa", "thuỷ" → "thủy"; không
+đụng "quý", "hoàn"), i/y ("kĩ" → "kỹ", "lí" → "lý"), viết tách → liền ("ô tô" → "ôtô"). Kho
+VnExpress rất nhất quán (kiểu cũ, "kỹ/lý/mỹ", "ôtô") nhưng nhiều bộ gõ cho ra kiểu mới. Tập đánh giá
+hiện có viết theo kiểu của kho, nên sinh **biến thể chính tả** của câu dev/test (dev 8, test 6 câu).
+Luật: bật nếu câu biến thể trên DEV được trả lời đúng nhiều hơn.
+
+Kết quả: dev 8/8 → 8/8, test 5/6 → 5/6, không tập nào kém đi → **tắt**. Mỗi câu biến thể chỉ đổi
+một từ, các từ còn lại đã đủ tìm ra bài. Giới hạn: tập biến thể nhỏ và "dễ"; câu rất ngắn mà từ bị
+ảnh hưởng là từ khóa duy nhất ("thuỷ điện") chưa được đo.
