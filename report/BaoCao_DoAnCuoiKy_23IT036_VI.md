@@ -9,7 +9,7 @@
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 28/11/2026 (Phụ lục G–J) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 151 kiểm thử tự động, notebook Colab cho RAG |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 153 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -1370,7 +1370,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 python tests/test_vectorizer.py     # 73 kiểm tra: TF-IDF / BM25 / n-gram ký tự / Logistic Regression vs sklearn
-python tests/test_chatbot.py        # 37 kiểm thử hồi quy
+python tests/test_chatbot.py        # 39 kiểm thử hồi quy
 python tests/test_rag.py            # 29 kiểm thử RAG (không GPU)
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec (Phụ lục H)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST
@@ -1409,6 +1409,7 @@ RAG: `python tools/build_rag_notebook.py` và `python tools/make_colab_bundle.py
 | `notebooks/FinalProject_Chatbot_23IT036.ipynb` | notebook báo cáo (đã chạy; Phần K2 = Phụ lục I) |
 | `notebooks/RAG_PhoGPT_Colab.ipynb` | notebook Colab cho RAG |
 | `docs/01..12` | tài liệu kỹ thuật theo từng chủ đề (`docs/11` = Phụ lục I, `docs/12` = Phụ lục J) |
+| `data/eval/teencode_guard_report.txt` | chốt chặn ngữ cảnh cho teencode (Phụ lục J.3) |
 
 ### Phụ lục F — Danh sách kiểm thử hồi quy
 
@@ -1417,7 +1418,7 @@ Bản nộp có 21 ca (dưới đây). Phụ lục G thêm 5 ca (`crawl_them_bai
 `tu_vo_nghia_khong_lot_qua_du_phong`); Phụ lục I thêm 8 ca (`goi_y_bai_tuong_tu_theo_bai_vua_xem`,
 `goi_y_khi_chua_xem_bai_nao`, `goi_y_kem_chu_de_van_tra_loi_cau_hoi`, `similar_khop_cosine_va_bo_chinh_no`,
 `nhan_dien_so_thu_tu`, `chon_bai_theo_so_trong_danh_sach`, `goi_y_tuong_tu_cho_bai_thu_hai`,
-`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`); Phụ lục J thêm 3 ca (`chuan_hoa_chinh_ta_dung_va_khong_pha_tu`, `lop_theo_nghia_tat_thi_khong_nap_mo_hinh`, `lop_theo_nghia_cuu_cau_dien_dat_lai`) — tổng 37. 21 ca của bản nộp:
+`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`); Phụ lục J thêm 5 ca (`chuan_hoa_chinh_ta_dung_va_khong_pha_tu`, `lop_theo_nghia_tat_thi_khong_nap_mo_hinh`, `lop_theo_nghia_cuu_cau_dien_dat_lai`, `teencode_khong_pha_tu_ghep_va_don_vi_tien`, `hoi_tin_o_to_ra_chuyen_muc_xe`) — tổng 39. 21 ca của bản nộp:
 
 `regex_bat_duoc_phan_tram`, `nhan_dien_cau_khong_dau`, `cau_khong_dau_khong_qua_word_tokenize`,
 `loc_tu_khung_khong_lam_rong_query`, `tu_khung_chi_co_mot_nguon_duy_nhat`, `teencode_duoc_chuan_hoa`,
@@ -1733,3 +1734,19 @@ Luật: bật nếu câu biến thể trên DEV được trả lời đúng nhi�
 Kết quả: dev 8/8 → 8/8, test 5/6 → 5/6, không tập nào kém đi → **tắt**. Mỗi câu biến thể chỉ đổi
 một từ, các từ còn lại đã đủ tìm ra bài. Giới hạn: tập biến thể nhỏ và "dễ"; câu rất ngắn mà từ bị
 ảnh hưởng là từ khóa duy nhất ("thuỷ điện") chưa được đo.
+
+**J.3. Lỗi thật lộ ra khi thêm dữ liệu về xe — teencode phá từ ghép.** Từ điển teencode học từ ViLexNorm
+có các mục một chữ cái "ô" → "ông", "đ" → "đéo", nên "tin ô tô" thành "tin **ông tô**", "ô nhiễm" thành
+"ông nhiễm", "giá 50.000 đ" thành "giá 50.000 **đéo**" — lỗi có từ bản nộp, chỉ lộ ra khi kho có bài về ô tô.
+Sửa: không chuẩn hóa token **một ký tự có dấu** nằm trong từ ghép mà bộ tách từ (Lab 01) nhận ra, và "đ"
+đứng sau con số. Phạm vi chọn bằng số đo trên ViLexNorm (chuẩn hóa cả câu): chặn mọi token trong từ ghép
+làm ERR rơi 0,69 → 0,60, chặn mọi token một ký tự → 0,66 (chặn nhầm teencode không dấu "e", "k", "t"...),
+chỉ một ký tự có dấu → **0,692 / 0,680 (dev / test), như cũ**; kết quả truy hồi dev/test không đổi.
+
+**J.4. Crawl thêm dữ liệu (28/11/2026).** Kho trước khi crawl được đánh dấu bằng tag **`kho-532`** — mọi số
+liệu ở Phụ lục G–J đo trên trạng thái đó. Thêm chuyên mục **Xe** (crawler + từ khóa chuyên mục), crawl 25 bài
+mới mỗi mục theo runbook: **532 → 748 bài / 9 chuyên mục** (+216; 9 bài bị loại). 39/39 kiểm thử hồi quy,
+73/73 vectorizer, 29/29 RAG đạt trên kho mới; "tin ô tô mới nhất" ra đúng mục Xe. Hai vấn đề vận hành phát
+hiện khi crawl, chưa sửa: `daily_update.ps1` dùng `.venv` đang hỏng; và kiểm tra khói thất bại ở "thời tiết
+sao hỏa hôm nay" (intent 0,409 vừa vượt ngưỡng 0,40 — một ca của đánh đổi ở Phụ lục I.3), khiến script tự
+động sẽ khôi phục kho cũ sau mỗi lần crawl.

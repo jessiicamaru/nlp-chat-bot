@@ -36,6 +36,9 @@ CATEGORIES = {
     "Thể thao": "https://vnexpress.net/the-thao",
     "Khoa học": "https://vnexpress.net/khoa-hoc-cong-nghe",
     "Đời sống": "https://vnexpress.net/doi-song",
+    # Thêm 28/11/2026: trước đó kho không có bài nào về ô tô / xe máy, nên câu hỏi
+    # "thị trường xe hơi" luôn bị từ chối (docs/12, mục 0).
+    "Xe": "https://vnexpress.net/oto-xe-may",
 }
 
 HEADERS = {

@@ -1,0 +1,23 @@
+Chốt chặn ngữ cảnh cho chuẩn hóa teencode (docs/12, mục 3) — TẮT vs BẬT
+(quy tắc: token MỘT ký tự CÓ DẤU nằm trong từ ghép của bộ tách từ; "đ" sau con số)
+
+[ViLexNorm — chuẩn hóa cả câu]
+  dev   ERR 0.6923 -> 0.6917   precision 0.912 -> 0.912   recall 0.715 -> 0.714
+  test  ERR 0.6784 -> 0.6797   precision 0.914 -> 0.915   recall 0.702 -> 0.702
+
+[Truy hồi — trả lời đúng bài, kho 748 bài]
+  dev   teencode  10 -> 10 / 11
+  dev   mọi câu   110 -> 110 / 114
+  dev   gõ sai    96 -> 96 / 114
+  test  teencode  8 -> 8 / 14
+  test  mọi câu   106 -> 106 / 122
+  test  gõ sai    91 -> 91 / 122
+
+[Ví dụ: TẮT -> BẬT]
+  'tin ô tô mới nhất'    'tin ông tô mới nhất'      -> 'tin ô tô mới nhất'
+  'ô nhiễm không khí'    'ông nhiễm không khí'      -> 'ô nhiễm không khí'
+  'giá 50.000 đ'         'giá 50.000 đéo'           -> 'giá 50.000 đ'
+  'ô biết gì k'          'ông biết gì không'        -> 'ông biết gì không'
+  'dc k b'               'được không bạn'           -> 'được không bạn'
+  'ở 2 e'                'ở 2 em'                   -> 'ở 2 em'
+  'cảm ơn ô'             'cảm ơn ông'               -> 'cảm ơn ông'

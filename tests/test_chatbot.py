@@ -435,6 +435,28 @@ def lop_theo_nghia_cuu_cau_dien_dat_lai():
     assert not r.results                       # rác vẫn bị từ chối
 
 
+@test
+def teencode_khong_pha_tu_ghep_va_don_vi_tien():
+    """Lỗi thật (28/11/2026): từ điển học "ô" -> "ông", "đ" -> "đéo" nên
+    "tin ô tô" thành "tin ông tô" và "50.000 đ" thành "50.000 đéo"."""
+    n = TeencodeNormalizer()
+    for q in ["tin ô tô mới nhất", "ô nhiễm không khí", "giá 50.000 đ"]:
+        assert n.normalize(q) == q, (q, n.normalize(q))
+    # teencode thật vẫn phải được chuẩn hóa
+    assert n.normalize("ô biết gì k") == "ông biết gì không"
+    assert n.normalize("dc k b") == "được không bạn"
+
+
+@test
+def hoi_tin_o_to_ra_chuyen_muc_xe():
+    """Sau khi crawl mục Xe: "tin ô tô mới nhất" phải duyệt đúng mục Xe."""
+    if "Xe" not in set(CORPUS["category"]):
+        print("      (bỏ qua: kho chưa có chuyên mục Xe)")
+        return
+    r = bot().respond("tin ô tô mới nhất")
+    assert r.results and all(x.category == "Xe" for x in r.results), r.text[:80]
+
+
 # ---------------------------------------------------------------------------
 def main() -> int:
     passed, failed = 0, 0

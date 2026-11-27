@@ -51,8 +51,9 @@ Chatbot trả lời câu hỏi về tin tức dựa trên kho bài báo VnExpres
 > lab nào dạy — cùng với BM25, xếp hạng theo độ mới, chuẩn hóa teencode, chỉ mục
 > n-gram ký tự cho câu gõ sai và lớp RAG.
 
-> **Lưu ý về số liệu.** Notebook này được **chạy lại** trên mã và kho dữ liệu
-> hiện hành (**532 bài** sau khi crawl bổ sung, bộ phân loại intent mới). Các con số
+> **Lưu ý về số liệu.** Notebook này được **chạy lại** trên kho **532 bài** (tag git
+> `kho-532`, bộ phân loại intent mới). Sau đó kho được crawl thêm lên **748 bài / 9
+> chuyên mục** (docs/12 mục 4); output dưới đây là của trạng thái `kho-532`. Các con số
 > viết trong **lời văn** của Phần A–L là của **bản nộp** (381 bài, intent Naive
 > Bayes) và được giữ lại để đối chiếu lịch sử; con số trong **output các ô code** là
 > của phiên bản hiện hành. Các thay đổi sau nộp: Phụ lục G–I của báo cáo,

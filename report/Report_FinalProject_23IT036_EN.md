@@ -9,7 +9,7 @@
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-28 (Appendices G–J) |
-| **Deliverables** | source code, executed report notebook, 12 technical documents, 151 automated tests, Colab notebook for the RAG experiment |
+| **Deliverables** | source code, executed report notebook, 12 technical documents, 153 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -1379,7 +1379,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 python tests/test_vectorizer.py     # 73 checks: TF-IDF / BM25 / char n-grams / Logistic Regression vs sklearn
-python tests/test_chatbot.py        # 37 regression tests
+python tests/test_chatbot.py        # 39 regression tests
 python tests/test_rag.py            # 29 RAG tests (no GPU)
 python tests/test_word2vec.py       # 12 Word2Vec tests (Appendix H)
 python src/evaluate.py              # tune on DEV, report on TEST
@@ -1418,6 +1418,7 @@ RAG: run `python tools/build_rag_notebook.py` and `python tools/make_colab_bundl
 | `notebooks/FinalProject_Chatbot_23IT036.ipynb` | report notebook (executed; Part K2 = Appendix I) |
 | `notebooks/RAG_PhoGPT_Colab.ipynb` | Colab notebook for RAG |
 | `docs/01..12` | technical documents by topic (`docs/11` = Appendix I, `docs/12` = Appendix J) |
+| `data/eval/teencode_guard_report.txt` | context guard for teencode (Appendix J.3) |
 
 ### Appendix F — Regression Tests
 
@@ -1426,7 +1427,7 @@ The submitted version had the 21 tests below. Appendix G added 5 (`crawl_them_ba
 `tu_vo_nghia_khong_lot_qua_du_phong`); Appendix I added 8 (`goi_y_bai_tuong_tu_theo_bai_vua_xem`,
 `goi_y_khi_chua_xem_bai_nao`, `goi_y_kem_chu_de_van_tra_loi_cau_hoi`, `similar_khop_cosine_va_bo_chinh_no`,
 `nhan_dien_so_thu_tu`, `chon_bai_theo_so_trong_danh_sach`, `goi_y_tuong_tu_cho_bai_thu_hai`,
-`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`); Appendix J added 3 (`chuan_hoa_chinh_ta_dung_va_khong_pha_tu`, `lop_theo_nghia_tat_thi_khong_nap_mo_hinh`, `lop_theo_nghia_cuu_cau_dien_dat_lai`) — 37 in total. The 21 original tests:
+`thu_hai_kem_chu_de_khong_bi_coi_la_chon_bai`); Appendix J added 5 (`chuan_hoa_chinh_ta_dung_va_khong_pha_tu`, `lop_theo_nghia_tat_thi_khong_nap_mo_hinh`, `lop_theo_nghia_cuu_cau_dien_dat_lai`, `teencode_khong_pha_tu_ghep_va_don_vi_tien`, `hoi_tin_o_to_ra_chuyen_muc_xe`) — 39 in total. The 21 original tests:
 
 `regex_bat_duoc_phan_tram`, `nhan_dien_cau_khong_dau`, `cau_khong_dau_khong_qua_word_tokenize`,
 `loc_tu_khung_khong_lam_rong_query`, `tu_khung_chi_co_mot_nguon_duy_nhat`, `teencode_duoc_chuan_hoa`,
@@ -1763,3 +1764,20 @@ style. Existing eval sets follow the corpus style, so **spelling variants** of D
 Result: DEV 8/8 → 8/8, TEST 5/6 → 5/6, no set worse → **disabled**. Each variant changes a single word and
 the remaining words already find the article. Limitation: the variant set is small and "easy"; very short
 queries whose only keyword is affected ("thuỷ điện") were not measured.
+
+**J.3. A real bug exposed by the car data — teencode breaking compounds.** The ViLexNorm-learned lexicon
+has single-letter entries "ô" → "ông" and "đ" → "đéo", turning "tin ô tô" (car news) into "tin **ông tô**",
+"ô nhiễm" (pollution) into "ông nhiễm", and "giá 50.000 đ" (price in dong) into an obscenity — a bug present
+since submission, exposed only once the corpus had car articles. Fix: do not normalize a **single accented
+character** inside a compound recognized by the word segmenter (Lab 01), nor "đ" after a number. The scope
+was chosen by measurement on ViLexNorm (sentence-level): guarding every token in a compound drops ERR 0.69 →
+0.60, guarding every single character → 0.66 (blocking classic unaccented teencode such as "e", "k", "t"),
+single accented characters only → **0.692 / 0.680 (dev / test), unchanged**; DEV/TEST retrieval unchanged.
+
+**J.4. Crawling more data (2026-11-28).** The pre-crawl corpus is tagged **`kho-532`** — all figures in
+Appendices G–J were measured on it. A **Xe** (cars) category was added (crawler + category keywords) and 25 new
+articles per category were crawled following the runbook: **532 → 748 articles / 9 categories** (+216; 9
+rejected). 39/39 regression, 73/73 vectorizer and 29/29 RAG tests pass on the new corpus; "latest car news" now
+browses the Xe category. Two operational issues found and not yet fixed: `daily_update.ps1` relies on a broken
+`.venv`; and the smoke check fails on "weather on Mars today" (intent confidence 0.409 just above 0.40 — one case
+of the Appendix I.3 trade-off), which would make the automated script restore the old corpus after every crawl.

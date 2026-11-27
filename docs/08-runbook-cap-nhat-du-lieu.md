@@ -98,7 +98,7 @@ Copy-Item data\raw\corpus_raw.csv "data\raw\backups\corpus_raw_$(Get-Date -Forma
 | Tham số | Ý nghĩa |
 |---|---|
 | `--per-category N` | lấy tối đa **N bài mới** mỗi chuyên mục (bài đã có URL trong kho bị bỏ qua). Mặc định 40 |
-| `--only ...` | chỉ crawl các chuyên mục được nêu. Tên hợp lệ: `Du lịch`, `Kinh doanh`, `Công nghệ`, `Sức khỏe`, `Giáo dục`, `Thể thao`, `Khoa học`, `Đời sống` |
+| `--only ...` | chỉ crawl các chuyên mục được nêu. Tên hợp lệ: `Du lịch`, `Kinh doanh`, `Công nghệ`, `Sức khỏe`, `Giáo dục`, `Thể thao`, `Khoa học`, `Đời sống`, `Xe` (thêm 28/11/2026) |
 
 Crawler đọc tối đa 5 trang danh sách mỗi chuyên mục, nghỉ ngẫu nhiên 0,8–1,6 giây giữa hai request
 (lịch sự với máy chủ), loại bài thiếu tiêu đề hoặc phần thân dưới 300 ký tự, và ghi lỗi của **lần

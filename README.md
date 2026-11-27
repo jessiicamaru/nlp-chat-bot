@@ -5,9 +5,10 @@ Naive Bayes tự cài đặt — lõi **không dùng mô hình ngôn ngữ lớn
 `sklearn` trong runtime. Một lớp RAG với PhoGPT được thử nghiệm riêng như phần
 mở rộng **tùy chọn, mặc định tắt** (xem mục RAG bên dưới).
 
-Bot trả lời câu hỏi về tin tức dựa trên kho bài báo VnExpress thuộc 8 chuyên mục,
-do chính dự án thu thập — **381 bài** ở bản nộp (tag `nop-bai`), **532 bài** trên
-nhánh cập nhật dữ liệu hằng ngày.
+Bot trả lời câu hỏi về tin tức dựa trên kho bài báo VnExpress do chính dự án thu
+thập — **381 bài / 8 chuyên mục** ở bản nộp (tag `nop-bai`), **532 bài** ở các thí
+nghiệm sau nộp (tag `kho-532`), và hiện tại **748 bài / 9 chuyên mục** (thêm mục **Xe**,
+crawl 28/11/2026 — docs/12 mục 4).
 
 **Sinh viên:** Hoàng Công Dũng — 23IT036
 
@@ -121,7 +122,7 @@ python src/api.py
 
 # Kiểm thử và đánh giá
 python tests/test_vectorizer.py     # đối chiếu TF-IDF / n-gram ký tự / Logistic Regression với sklearn + BM25
-python tests/test_chatbot.py        # 37 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
+python tests/test_chatbot.py        # 39 kiểm thử hồi quy, mỗi cái ứng với một lỗi thật / chức năng
 python tests/test_rag.py            # 29 kiểm thử lớp RAG, không cần GPU
 python tests/test_word2vec.py       # 12 kiểm thử Word2Vec tự cài đặt (kiểm tra gradient)
 python src/evaluate.py              # dò trên DEV, báo cáo trên TEST (Recall@k, MRR, F1, KTC 95%)
@@ -257,7 +258,7 @@ final-project/
 │   ├── api.py               # FastAPI
 │   └── web/index.html       # giao diện chat
 ├── data/
-│   ├── raw/corpus_raw.csv           # 381 bài báo (532 trên nhánh cập nhật)
+│   ├── raw/corpus_raw.csv           # 748 bài / 9 chuyên mục (381 ở bản nộp, 532 ở tag kho-532)
 │   ├── intents/intents_vi.json      # 15 intent, 176 pattern
 │   ├── eval/dev.json                # tập DEV — để dò tham số
 │   ├── eval/test.json               # tập TEST — chỉ để báo cáo
@@ -288,7 +289,7 @@ final-project/
 │   ├── 09-cai-thien-mo-hinh.md          # năm "đòn bẩy" cải thiện + ba ca sửa thật
 │   └── 10-word2vec-lab05.md             # Lab 05: có nên đưa Word2Vec vào bot? (không)
 ├── tests/test_vectorizer.py         # TF-IDF vs sklearn, BM25 vs tham chiếu
-├── tests/test_chatbot.py            # 37 kiểm thử hồi quy
+├── tests/test_chatbot.py            # 39 kiểm thử hồi quy
 ├── tests/test_rag.py                # 29 kiểm thử RAG (không cần GPU)
 ├── tests/test_word2vec.py           # 12 kiểm thử Word2Vec (gradient, kho đồ chơi)
 ├── tools/build_eval_sets.py         # sinh tập dev/test
@@ -313,7 +314,7 @@ final-project/
 | Lab | Nội dung | Dùng ở đâu |
 |---|---|---|
 | **Lab 01** | `sent_tokenize`, `word_tokenize`, `ner`, Regex | Tách câu chọn snippet (`retriever.py`), tách từ (`preprocess.py`), trích thực thể (`entities.py`) |
-| **Lab 02** | requests + BeautifulSoup, validation | `crawler.py` — mở rộng corpus lên 381 bài |
+| **Lab 02** | requests + BeautifulSoup, validation | `crawler.py` — mở rộng corpus lên 381 bài (bản nộp), nay 748 bài / 9 chuyên mục |
 | **Lab 03** | `preprocess_vi(text, config)`, stopwords | `preprocess.py` — pipeline dùng chung |
 | **Lab 04** | BoW, n-gram, TF-IDF, cosine similarity | `vectorizer.py`, `retriever.py`, và phần **TF-IDF + cosine** của `intent_classifier.py` |
 | **Lab 05** | Word2Vec, vector tài liệu trung bình, OOV & độ phủ | `word2vec.py` — **tự cài đặt**, dùng cho **thí nghiệm**, KHÔNG vào bot vì thua TF-IDF trên dữ liệu này ([docs/10](docs/10-word2vec-lab05.md)) |
@@ -383,7 +384,7 @@ TF-IDF (kiểm định dấu có cặp trên dev: 3 thắng / 3 thua / 106 hòa,
 Nguyên nhân có kiểm chứng: độ bão hòa tf của BM25 triệt tiêu mẹo lặp tiêu đề để
 tăng trọng số — MRR của BM25 tăng đều khi giảm bão hòa (tăng k1).
 
-**10. Kiểm thử hồi quy.** 37 test, mỗi cái ứng với một lỗi thật từng làm bot trả
+**10. Kiểm thử hồi quy.** 39 test, mỗi cái ứng với một lỗi thật từng làm bot trả
 lời sai mà không báo lỗi. Chúng đã bắt được hai lỗi thiết kế ngay lần chạy đầu.
 
 **11. Đã kiểm chứng vì sao KHÔNG sinh văn bản.** `src/generator.py` cài đặt

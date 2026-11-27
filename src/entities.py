@@ -62,6 +62,8 @@ CATEGORY_KEYWORDS: dict[str, list[str]] = {
     "Thể thao": ["thể thao", "the thao", "bóng đá", "sport", "cầu thủ", "giải đấu"],
     "Khoa học": ["khoa học", "khoa hoc", "nghiên cứu", "science", "vũ trụ", "phát minh"],
     "Đời sống": ["đời sống", "doi song", "gia đình", "nhà cửa", "ẩm thực", "món ăn"],
+    "Xe": ["ô tô", "ôtô", "oto", "o to", "xe hơi", "xe máy", "xe may", "xe điện", "xe cộ",
+           "xe con", "xe tải", "mô tô"],
 }
 
 

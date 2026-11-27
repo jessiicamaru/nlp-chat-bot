@@ -54,10 +54,12 @@ from __future__ import annotations
 import json
 import re
 from collections import Counter, defaultdict
+from functools import lru_cache
 from pathlib import Path
 
 from config import RESOURCES_DIR
 from preprocess import has_diacritics, normalize_basic, strip_accents
+from underthesea import word_tokenize
 
 LEXICON_PATH = RESOURCES_DIR / "teencode_lexicon.json"
 VILEXNORM_DIR = RESOURCES_DIR / "vilexnorm"
@@ -70,6 +72,18 @@ _ELONGATION = re.compile(r"([^\W\d_])\1{2,}", re.UNICODE)
 
 # Token là dấu câu / emoticon thuần -> giữ nguyên, không tra từ điển.
 _PUNCT_ONLY = re.compile(r"^[^\w]+$", re.UNICODE)
+_NUMBER = re.compile(r"^\d[\d.,]*$")
+
+
+def _is_guarded_char(tok: str) -> bool:
+    """Token một ký tự CÓ DẤU / "đ" — loại mục từ điển dễ trùng âm tiết của từ thật."""
+    return len(tok) == 1 and has_diacritics(tok)
+
+
+@lru_cache(maxsize=4096)
+def _segment(text: str) -> tuple[str, ...]:
+    """Tách từ (underthesea, Lab 01), có cache — câu chat lặp lại rất nhiều."""
+    return tuple(word_tokenize(text))
 
 
 # ---------------------------------------------------------------------------
@@ -147,11 +161,18 @@ def build_and_save_lexicon(**kwargs) -> dict[str, str]:
 class TeencodeNormalizer:
     """Chuẩn hóa teencode ở mức token, chạy TRƯỚC bước tách từ."""
 
-    def __init__(self, lexicon: dict[str, str] | None = None, collapse_elongation: bool = True):
+    def __init__(self, lexicon: dict[str, str] | None = None, collapse_elongation: bool = True,
+                 context_guard: bool = True):
         if lexicon is None:
             lexicon = self._load_default()
         self.lexicon = lexicon
         self.collapse_elongation = collapse_elongation
+        # Chốt chặn ngữ cảnh (thêm 28/11/2026, docs/12 mục 3): KHÔNG đổi token khi
+        #   1. nó nằm trong một TỪ GHÉP mà bộ tách từ nhận ra ("ô tô", "ô nhiễm"),
+        #   2. nó là một chữ cái đứng ngay sau CON SỐ ("50.000 đ", "quý 3 c").
+        # Lỗi thật: từ điển học được "ô" -> "ông", "đ" -> "đéo", nên "tin ô tô" thành
+        # "tin ông tô" và bot không bao giờ nhận ra chuyên mục Xe.
+        self.context_guard = context_guard
 
     @staticmethod
     def _load_default() -> dict[str, str]:
@@ -180,22 +201,54 @@ class TeencodeNormalizer:
 
         return token
 
+    def _protected(self, tokens: list[str]) -> list[bool]:
+        """Token nào KHÔNG được chuẩn hóa vì ngữ cảnh (xem context_guard)."""
+        protected = [False] * len(tokens)
+        if not self.context_guard or not tokens:
+            return protected
+        # 1. Âm tiết thuộc một từ ghép của bộ tách từ (Lab 01). Chỉ cần xét khi câu
+        #    có token nằm trong từ điển, để không gọi word_tokenize vô ích.
+        #    CHỈ áp cho token MỘT ký tự CÓ DẤU ("ô", "ó", "đ"...). Đo trên ViLexNorm:
+        #      - áp cho mọi token:             ERR 0,69 -> 0,60 (bộ tách từ dính cả cặp
+        #        teencode thật như "dc rồi" thành từ ghép);
+        #      - áp cho mọi token một ký tự:   ERR 0,69 -> 0,66 — chặn nhầm toàn chữ KHÔNG
+        #        dấu (e, k, t, a, j, r...), đúng là teencode kinh điển;
+        #      - chỉ một ký tự CÓ DẤU:         xem data/eval/teencode_guard_report.txt.
+        #    Chữ gây lỗi thật ("ô tô", "ô nhiễm") đều là chữ có dấu.
+        low = [tok.lower() for tok in tokens]
+        if any(_is_guarded_char(tok) and tok in self.lexicon for tok in low):
+            pairs = set()
+            for word in _segment(" ".join(tokens)):
+                syl = word.lower().split()
+                pairs.update(zip(syl, syl[1:]))
+            for i in range(len(low)):
+                if not _is_guarded_char(low[i]):
+                    continue
+                if (i and (low[i - 1], low[i]) in pairs) or (i + 1 < len(low) and (low[i], low[i + 1]) in pairs):
+                    protected[i] = True
+        # 2. "đ" ngay sau con số là ĐƠN VỊ TIỀN ("50.000 đ"), không phải teencode.
+        #    Chỉ "đ": mở rộng cho mọi chữ cái thì chặn nhầm "ở 2 e" (= "2 em") trên ViLexNorm.
+        for i in range(1, len(tokens)):
+            if tokens[i].lower() == "đ" and _NUMBER.match(tokens[i - 1]):
+                protected[i] = True
+        return protected
+
+    def normalize_tokens(self, tokens: list[str]) -> list[str]:
+        """Chuẩn hóa một dãy token CÓ xét ngữ cảnh; trả dãy cùng độ dài."""
+        guard = self._protected(tokens)
+        return [tok if keep else self.normalize_token(tok) for tok, keep in zip(tokens, guard)]
+
     def normalize(self, text: str) -> str:
         """Chuẩn hóa cả câu."""
         text = normalize_basic(text)
         if not text:
             return ""
-        return " ".join(self.normalize_token(t) for t in text.split())
+        return " ".join(self.normalize_tokens(text.split()))
 
     def explain(self, text: str) -> list[tuple[str, str]]:
         """Trả các cặp (gốc, đã sửa) thực sự bị thay đổi — để giải thích/debug."""
-        text = normalize_basic(text)
-        out = []
-        for token in text.split():
-            fixed = self.normalize_token(token)
-            if fixed != token:
-                out.append((token, fixed))
-        return out
+        tokens = normalize_basic(text).split()
+        return [(a, b) for a, b in zip(tokens, self.normalize_tokens(tokens)) if a != b]
 
 
 # ---------------------------------------------------------------------------
@@ -251,9 +304,10 @@ def evaluate(normalizer: TeencodeNormalizer, split: str = "test") -> dict:
         tgt = normalize_basic(gold).split()
         if len(src) != len(tgt):
             continue
-        for a, b in zip(src, tgt):
+        # Chuẩn hóa CẢ CÂU như chatbot thật làm (có chốt chặn ngữ cảnh), không
+        # phải từng token rời — nếu không, phép đo bỏ qua đúng phần ngữ cảnh.
+        for a, b, pred in zip(src, tgt, normalizer.normalize_tokens(src)):
             total += 1
-            pred = normalizer.normalize_token(a)
 
             if a.lower() == b.lower():
                 correct_before += 1
