@@ -67,7 +67,7 @@ from config import (
     TOP_K,
 )
 from dialogue import DialogueState, Turn, parse_ordinal
-from entities import CATEGORY_KEYWORDS, extract, expand_query
+from entities import CATEGORY_ALIASES, extract, expand_query
 from preprocess import has_diacritics, strip_accents, tokenize
 from intent_classifier import IntentClassifier
 from normalizer import TeencodeNormalizer, prepare_user_text, strip_confirmation
@@ -522,12 +522,13 @@ class NewsChatbot:
             return out
 
         frame_syllables = syllables(list(QUERY_FRAME_WORDS) + list(extra))
-        # Tên chuyên mục VÀ các từ khóa dẫn tới nó ("ô tô", "xe hơi" -> Xe; "bóng đá" ->
-        # Thể thao): "tin ô tô mới nhất" là duyệt mục Xe, không phải chủ đề riêng (review
-        # lần 3). Tách từ qua cùng pipeline nên "ô tô" -> "ôtô" khi bật chuẩn hóa chính tả.
+        # Tên chuyên mục VÀ TÊN GỌI KHÁC của nó ("ô tô", "xe hơi" -> Xe): "tin ô tô mới
+        # nhất" là duyệt mục Xe (review lần 3). CHỈ tên gọi khác (entities.CATEGORY_ALIASES),
+        # không phải mọi từ khóa: "chứng khoán", "bác sĩ", "xe điện" là CHỦ ĐỀ, phải đi tìm
+        # kiếm (review lần 4). Tách từ qua cùng pipeline nên "ô tô" -> "ôtô" khi bật chuẩn hóa.
         category_syllables: set[str] = set()
         if category:
-            for phrase in [category, *CATEGORY_KEYWORDS.get(category, [])]:
+            for phrase in [category, *CATEGORY_ALIASES.get(category, [])]:
                 category_syllables |= syllables(tokenize(phrase, CONFIG_RETRIEVAL))
         skip = category_syllables | frame_syllables
         extra_tokens = {w.lower() for w in extra}

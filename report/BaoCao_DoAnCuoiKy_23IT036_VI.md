@@ -1363,6 +1363,7 @@ Câu hỏi: {question}
 | 16 | Số liệu cuối trên kho 748 bài (`test_report_v8.txt`) | Không |
 | 17 | Đo lại sau review lần 2 (`test_report_v9.txt`) | Không — tham số dò lại y hệt |
 | 18 | Đo lại sau review lần 3 (`test_report_v10.txt`) | Không — số liệu y hệt lần 17 |
+| 19 | Đo lại sau review lần 4 (`test_report_v11.txt`) | Không — số liệu y hệt lần 17 |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1789,3 +1790,9 @@ không", "…rồi à" thành câu khẳng định — nay `BotReply` giữ hai 
 chuyên mục ("ô tô", "bóng đá") tính như tên mục; đơn vị sau số ("500 m", "2 kg") không còn bị chuẩn hóa teencode
 thành "mày", "không" (lỗi này cũng đã có mặt trong các lần chạy RAG — xem ghi chú tái lập ở `docs/07`). Số liệu
 TEST lần 18 (`test_report_v10.txt`) y hệt lần 17. 165 kiểm thử đạt.
+
+**J.8. Sửa theo review lần 4.** Lần sửa J.7 coi mọi từ khóa chuyên mục là tên mục, nên câu hỏi chủ đề ("tin chứng
+khoán", "bác sĩ", "xe điện") chỉ nhận danh sách bài mới nhất — nay chỉ TÊN GỌI KHÁC của mục ("ô tô", "xe hơi", "thể
+thao") được tính như tên mục, còn từ gợi ý chủ đề đi tìm kiếm. Đuôi không dấu trong câu có dấu nay được bỏ cả khi đi
+qua bot thật (teencode đổi "khong" -> "không" trước). Các test liên quan nay kiểm tra cả hai chiều và chạy qua
+`bot.respond()`. Số liệu TEST lần 19 (`test_report_v11.txt`) y hệt lần 17.
