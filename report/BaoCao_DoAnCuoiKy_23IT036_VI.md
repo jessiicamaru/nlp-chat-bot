@@ -9,7 +9,7 @@
 | **Học phần** | Xử lý ngôn ngữ tự nhiên |
 | **Mã nguồn** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Thời gian thực hiện** | 10/09/2026 – 13/09/2026 (19 commit, bản nộp); cải tiến sau nộp tới 28/11/2026 (Phụ lục G–J) |
-| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 165 kiểm thử tự động, notebook Colab cho RAG |
+| **Sản phẩm đi kèm** | mã nguồn, notebook báo cáo đã chạy, 12 tài liệu kỹ thuật, 166 kiểm thử tự động, notebook Colab cho RAG |
 
 ---
 
@@ -1365,6 +1365,7 @@ Câu hỏi: {question}
 | 18 | Đo lại sau review lần 3 (`test_report_v10.txt`) | Không — số liệu y hệt lần 17 |
 | 19 | Đo lại sau review lần 4 (`test_report_v11.txt`) | Không — số liệu y hệt lần 17 |
 | 20 | Đo lại sau review lần 5 (`test_report_v12.txt`) | Không — số liệu y hệt lần 17 |
+| 21 | Đo lại sau review lần 6 (`test_report_v13.txt`) | Không — số liệu y hệt lần 17 |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1802,3 +1803,8 @@ qua bot thật (teencode đổi "khong" -> "không" trước). Các test liên q
 nội", "có phai không" -> mất "phai" ("dung", "phai" không dấu là từ có nghĩa). Nay quyết định bỏ đuôi trên câu GỐC
 trước chuẩn hóa teencode — chỉ bỏ khi cả đuôi gõ không dấu — rồi cắt đúng số từ đó ở câu đã chuẩn hóa. Số liệu TEST lần
 20 (`test_report_v12.txt`) y hệt lần 17.
+
+**J.10. Sửa theo review lần 6.** Dấu phẩy trước đuôi ("…mới, đúng không") làm cắt mất thêm một từ nội dung; chữ kéo
+dài ("khôngggg") không còn được nhận là đuôi sau khi quyết định chuyển sang câu gốc. Cả hai đã sửa. Theo gợi ý của review,
+mọi ca của bước bỏ đuôi gặp qua sáu lượt review được gom thành một bảng test chạy qua `bot.respond()`; bảng này bắt được
+hai lỗi trong chính lần sửa trước khi commit. Số liệu TEST lần 21 (`test_report_v13.txt`) y hệt lần 17. 166 kiểm thử đạt.

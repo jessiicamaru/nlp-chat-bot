@@ -9,7 +9,7 @@
 | **Course** | Natural Language Processing |
 | **Source code** | <https://github.com/jessiicamaru/nlp-chat-bot> |
 | **Project period** | 2026-09-10 – 2026-09-13 (19 commits, submitted version); post-submission improvements until 2026-11-28 (Appendices G–J) |
-| **Deliverables** | source code, executed report notebook, 12 technical documents, 165 automated tests, Colab notebook for the RAG experiment |
+| **Deliverables** | source code, executed report notebook, 12 technical documents, 166 automated tests, Colab notebook for the RAG experiment |
 
 ---
 
@@ -1374,6 +1374,7 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 18 | Re-measured after the third review (`test_report_v10.txt`) | No — figures identical to use 17 |
 | 19 | Re-measured after the fourth review (`test_report_v11.txt`) | No — figures identical to use 17 |
 | 20 | Re-measured after the fifth review (`test_report_v12.txt`) | No — figures identical to use 17 |
+| 21 | Re-measured after the sixth review (`test_report_v13.txt`) | No — figures identical to use 17 |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1837,3 +1838,9 @@ change) lost "dung", "có phai không" (does it fade) lost "phai" — unaccented
 strip is now made on the ORIGINAL sentence before teencode normalization — only when the whole tail is typed without
 accents — and the same number of words is then cut from the normalized sentence. TEST figures for use 20
 (`test_report_v12.txt`) are identical to use 17.
+
+**J.10. Sixth review round.** A comma before the tail ("…mới, đúng không") cut one extra content word; elongated words
+("khôngggg") were no longer recognized as a tail once the decision moved to the original sentence. Both are fixed. Following
+the review's suggestion, every tail-stripping case met over six review rounds is now one table test run through
+`bot.respond()`; it caught two bugs in this very fix before commit. TEST figures for use 21 (`test_report_v13.txt`) are
+identical to use 17. 166 tests pass.

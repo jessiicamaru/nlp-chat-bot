@@ -354,3 +354,23 @@ Thể thao, nên "tin bóng đá mới nhất" đi tìm kiếm — xếp theo đ
 theo ngày như "tin thể thao".
 
 Số liệu TEST lần 12 y hệt lần 9–11.
+
+## 13. Sửa theo review lần 6 (`data/eval/test_report_v13.txt`) — và một bảng test chung
+
+| Lỗi (đã tái hiện) | Sửa |
+|---|---|
+| Dấu phẩy trước đuôi cắt mất thêm một từ: "iphone 18 có gì mới, đúng không" -> "iphone 18 có gì"; "giá vàng hôm nay, phải không" -> "giá vàng hôm". Đoạn khớp ", đúng không" đếm ra 3 từ vì dấu phẩy đứng riêng, trong khi trong câu nó dính vào từ trước | đếm số từ của đuôi SAU khi bỏ dấu phẩy / khoảng trắng ở đầu đoạn khớp; xóa dấu phẩy thừa ở cuối phần còn lại |
+| Chữ kéo dài: "…đúng khôngggg" lại bị trả lời bằng câu soạn sẵn của `tu_choi` — lần sửa mục 12 chuyển quyết định sang câu GỐC, mà câu gốc chưa được rút gọn chữ kéo dài như sau teencode | rút gọn chữ kéo dài trên câu gốc trước khi so mẫu (không đổi số từ) |
+
+Ba lần sửa liên tiếp hàm bỏ đuôi, lần nào cũng phát sinh ca mới. Theo gợi ý của review, mọi ca đã gặp được
+gom thành **một bảng test chạy qua `bot.respond()`** (`DUOI_XAC_NHAN` trong `tests/test_chatbot.py`): có dấu,
+không dấu, trộn dấu, dấu phẩy, chữ kéo dài, từ thật ("dùng", "nội dung", "phai"), tên riêng ("Thu Hà"), câu chỉ
+có đuôi, đơn vị sau số. Mỗi dòng kiểm: câu bot xử lý, câu RAG nhận (còn đuôi), `evaluate.prepared()` khớp bot,
+và không bị trả lời bằng câu soạn sẵn của `tu_choi`.
+
+Bảng này bắt được ngay hai lỗi trong chính lần sửa này (trước khi commit): (1) chuỗi thay thế `\1` của bước rút
+gọn bị ghi thành ký tự điều khiển, nên chữ kéo dài bị XÓA thay vì rút gọn; (2) "áo này giặt có phai không" bị
+trả lời bằng câu soạn sẵn của `tu_choi` — không do bỏ đuôi (câu giữ đủ số từ) mà do teencode đổi "phai" ->
+"phải" thành "có phải không" (quan sát ở mục 12). Ca (2) được giữ trong bảng như **ngoại lệ đã biết có ghi chú**.
+
+Số liệu TEST lần 13 y hệt lần 9–12.

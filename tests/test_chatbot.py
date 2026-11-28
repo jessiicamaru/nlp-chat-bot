@@ -607,6 +607,66 @@ def don_vi_sau_so_khong_bi_doi_thanh_teencode():
     assert n.normalize("ở 2 e") == "ở 2 em"
 
 
+# Bảng tổng hợp MỌI ca đã gặp với bước bỏ đuôi xác nhận (review lần 1-6). Ba lần sửa liên
+# tiếp hàm này, lần nào cũng làm hỏng một ca mới — bảng này chạy qua bot.respond() để lần
+# sửa sau không làm hỏng lại ca cũ. Cột 2: processed_input mong đợi (câu bot thật sự xử
+# lý); None = câu phải GIỮ NGUYÊN số từ (không bị cắt gì).
+DUOI_XAC_NHAN = [
+    # có dấu (review 1)
+    ("iphone 18 có gì mới đúng không", "iphone 18 có gì mới"),
+    ("iphone 18 có gì mới phải không bạn", "iphone 18 có gì mới"),
+    ("giá vàng tăng à", "giá vàng tăng"),
+    ("tin về Hà Nội hả bạn", "tin về Hà Nội"),
+    ("đi Hạ Long nhỉ", "đi Hạ Long"),
+    # không dấu (review 1)
+    ("iphone 18 co gi moi dung khong", "iphone 18 co gi moi"),
+    ("iphone 18 co gi moi phai ko", "iphone 18 co gi moi"),
+    # trộn dấu: đuôi gõ không dấu, teencode đổi "khong" -> "không" trước (review 3, 4)
+    ("iPhone 18 có gì mới dung khong", "iPhone 18 có gì mới"),
+    # dấu phẩy trước đuôi (review 6)
+    ("iphone 18 có gì mới, đúng không", "iphone 18 có gì mới"),
+    ("giá vàng hôm nay, phải không", "giá vàng hôm nay"),
+    # chữ kéo dài (review 6)
+    ("iphone 18 có gì mới đúng khôngggg", "iphone 18 có gì mới"),
+    # KHÔNG được cắt: từ thật (review 2, 5), tên riêng (review 1), câu chỉ có đuôi
+    ("xe này có nên dùng không", None),
+    ("sách giáo khoa mới thay đổi nội dung không", None),
+    ("chương trình học thay đổi nội dung chưa", None),
+    ("áo này giặt có phai không", None),
+    ("bạn có phải người thật không", None),
+    ("ca sĩ Thu Hà", None),
+    ("đúng không", None),
+    # đơn vị sau số: không thành teencode, đuôi vẫn bỏ (review 3)
+    ("đập thủy điện cao nhất thế giới cao 500 m à", "đập thủy điện cao nhất thế giới cao 500 m"),
+]
+
+
+@test
+def bang_duoi_xac_nhan_qua_bot():
+    import evaluate
+    from rag import is_question
+    b = bot()
+    for q, want in DUOI_XAC_NHAN:
+        b.reset()
+        r = b.respond(q)
+        if want is None:
+            assert len(r.processed_input.split()) == len(q.split()), (q, r.processed_input)
+        else:
+            assert r.processed_input == want, (q, r.processed_input, want)
+            # lớp RAG vẫn nhận câu CÒN đuôi, ở dạng hỏi (review 3)
+            assert len(r.normalized_input.split()) > len(r.processed_input.split()), (q, r.normalized_input)
+        # lỗi gốc: bot TRẢ LỜI bằng câu soạn sẵn của tu_choi ("Mình chưa nắm đúng ý").
+        # r.intent là nhãn đoán cao nhất kể cả khi dưới ngưỡng, nên phải xét cả route.
+        # Ngoại lệ đã biết: "có phai không" — teencode đổi "phai" -> "phải" (mục từ điển cho người
+        # gõ thiếu dấu), câu thành "có phải không" và khớp tu_choi. KHÔNG do bước bỏ đuôi (câu
+        # vẫn giữ đủ số từ, kiểm ở trên). Chặn bằng quy tắc "không thêm dấu trong câu có dấu"
+        # làm ERR ViLexNorm 0.690 -> 0.681 và hỏng "mình dang đi học" — docs/12 mục 12-13.
+        known = {"đúng không", "áo này giặt có phai không"}
+        assert not (r.intent == "tu_choi" and r.route == "intent") or q in known, (q, r.intent)
+        assert evaluate.prepared(q) == r.processed_input, (q, evaluate.prepared(q))   # review 2
+    assert is_question(b.respond("Messi giành Quả Bóng Vàng 2026 rồi à").normalized_input)
+
+
 # ---------------------------------------------------------------------------
 def main() -> int:
     passed, failed = 0, 0
