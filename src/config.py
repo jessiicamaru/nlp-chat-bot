@@ -343,12 +343,13 @@ CONFIRMATION_TAIL = (
     r"[\s,]*(?<![^\W\d_])(?:có\s+)?(?:đúng|phải)\s+(?:không|ko|k|hông|hem|chưa|chứ)"
     r"(?:\s+(?:bạn|b|ạ|vậy|thế|nhỉ|nha))*[\s?.!]*$"
 )
-# Mẫu "không dấu": "dung / phai" phải gõ KHÔNG dấu (nên "dùng không" không khớp), còn từ
-# sau có thể đã có dấu — bộ chuẩn hóa teencode chạy TRƯỚC và đổi "khong" -> "không", nên
-# câu "iPhone 18 có gì mới dung khong" tới đây đã là "... dung không" (review lần 4).
+# Mẫu "không dấu": CẢ đuôi phải gõ không dấu ("dung khong", "phai ko"). Mẫu này chỉ được
+# so trên CÂU GỐC người dùng gõ, TRƯỚC chuẩn hóa teencode (normalizer.confirmation_tail_words):
+# sau teencode, "dung khong" đã thành "dung không" và không còn phân biệt được với "nội dung
+# không" / "có phai không" — "dung", "phai" không dấu là từ thật (review lần 5).
 CONFIRMATION_TAIL_FOLDED = (
-    r"[\s,]*(?<![^\W\d_])(?:co\s+|có\s+)?(?:dung|phai)\s+"
-    r"(?:khong|không|ko|k|hong|hông|hem|chua|chưa|chu|chứ)"
+    r"[\s,]*(?<![^\W\d_])(?:co\s+)?(?:dung|phai)\s+"
+    r"(?:khong|ko|k|hong|hem|chua|chu)"
     r"(?:\s+(?:ban|b|a|vay|the|nhi|nha))*[\s?.!]*$"
 )
 CONFIRMATION_PARTICLE = (

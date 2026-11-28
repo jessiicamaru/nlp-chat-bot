@@ -331,3 +331,26 @@ Số liệu TEST sau sửa (cùng tham số như v8 — dò lại trên DEV cho 
 tiếng Việt ("ai" = ai đó) nên bị loại trước khi tìm kiếm — giới hạn đã biết của danh sách từ dừng.
 
 Số liệu TEST lần 11 y hệt lần 9–10 (đầu-cuối tin tức 101/122, gõ sai 90/122, từ chối ngoài phạm vi 21/24).
+
+## 12. Sửa theo review lần 5 (`data/eval/test_report_v12.txt`)
+
+**Lỗi (đã tái hiện):** lần sửa mục 11 cho mẫu đuôi "không dấu" chấp nhận từ sau đã có dấu, mà "dung",
+"phai" không dấu là từ thật: "thay đổi nội **dung không**" -> "thay đổi nội", "nội dung chưa" -> "nội",
+"có **phai không**" -> "áo này giặt". Gốc rễ: teencode chạy trước, đổi "khong" -> "không", nên tới bước
+bỏ đuôi không còn phân biệt được "dung khong" (gõ không dấu) với "nội dung không" (gõ đủ dấu).
+
+**Sửa:** quyết định bỏ đuôi trên **câu gốc trước teencode** (`normalizer.confirmation_tail_words`): đuôi
+không dấu chỉ được nhận khi CẢ đuôi gõ không dấu ("dung khong", "phai ko"); rồi cắt đúng số từ đó ở câu đã
+chuẩn hóa (`cut_confirmation`; teencode đổi token 1-1 nên số từ giữ nguyên). Test chạy qua `bot.respond()`
+với các câu review đề xuất. Câu "chương trình học thay đổi nội dung chưa" vẫn bị từ chối — nhưng câu **không
+có đuôi** cũng bị từ chối, nên đó là do kho không có bài phù hợp, không do mất từ.
+
+**Quan sát, không sửa:** "áo này giặt có phai không" — teencode vẫn đổi "phai" -> "**phải**" (mục từ điển
+học từ ViLexNorm cho người gõ thiếu dấu). Thử quy tắc "trong câu có dấu, không thêm dấu cho từ không dấu":
+ERR ViLexNorm 0,690 -> 0,681 và làm hỏng ca thật "mình **dang** đi học" -> không áp dụng.
+
+**Chi tiết đánh đổi đã biết:** sau mục 11, "bóng đá" là từ gợi ý chủ đề chứ không phải tên gọi khác của mục
+Thể thao, nên "tin bóng đá mới nhất" đi tìm kiếm — xếp theo độ liên quan (có thưởng độ mới) chứ không thuần
+theo ngày như "tin thể thao".
+
+Số liệu TEST lần 12 y hệt lần 9–11.

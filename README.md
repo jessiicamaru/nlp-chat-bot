@@ -92,7 +92,7 @@ từ chối. Không câu nào bị trả lời bằng thông tin sai, nhưng v�
 
 ### Số liệu hiện hành — kho 748 bài, sau khi sửa theo review (docs/12 mục 5–8)
 
-| Chỉ số trên TEST (`data/eval/test_report_v11.txt`) | Kết quả |
+| Chỉ số trên TEST (`data/eval/test_report_v12.txt`) | Kết quả |
 |---|---|
 | Recall@1 / MRR (thành phần) | 87,7% / 0,916 |
 | Intent accuracy / safety | 18/26 / 148/152 |
@@ -100,11 +100,11 @@ từ chối. Không câu nào bị trả lời bằng thông tin sai, nhưng v�
 | Đầu-cuối: câu ngoài phạm vi -> bot từ chối | **21/24** |
 | Đầu-cuối: câu gõ sai -> đúng bài | 90/122 |
 
-Đã sửa theo bốn lượt review độc lập (docs/12 mục 5, 9, 10, 11): câu "…đúng không" bị từ chối, câu có chủ đề bị hỏi
+Đã sửa theo năm lượt review độc lập (docs/12 mục 5, 9–12): câu "…đúng không" bị từ chối, câu có chủ đề bị hỏi
 ngược chuyên mục hoặc ra danh sách chuyên mục đã xem trước đó, tóm tắt mở đầu bằng mảnh câu,
 race condition ở API, `.venv` hỏng, `evaluate.py` không đi cùng đường xử lý với bot, lớp RAG nhận
 câu hỏi đã bị bỏ đuôi, "500 m" bị chuẩn hóa thành "500 mày". **Lưu ý:**
-tập TEST đã bị xem nhiều lần (tới `test_report_v11`) và hai quyết định cuối được thúc đẩy bởi lỗi đã thấy — đọc các số
+tập TEST đã bị xem nhiều lần (tới `test_report_v12`) và hai quyết định cuối được thúc đẩy bởi lỗi đã thấy — đọc các số
 này như một tập DEV thứ hai (docs/12 mục 7).
 
 ### Tìm theo nghĩa và chuẩn hóa chính tả ([docs/12](docs/12-tim-theo-nghia-va-chinh-ta.md))

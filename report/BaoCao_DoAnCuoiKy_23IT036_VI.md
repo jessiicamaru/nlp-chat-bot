@@ -1364,6 +1364,7 @@ Câu hỏi: {question}
 | 17 | Đo lại sau review lần 2 (`test_report_v9.txt`) | Không — tham số dò lại y hệt |
 | 18 | Đo lại sau review lần 3 (`test_report_v10.txt`) | Không — số liệu y hệt lần 17 |
 | 19 | Đo lại sau review lần 4 (`test_report_v11.txt`) | Không — số liệu y hệt lần 17 |
+| 20 | Đo lại sau review lần 5 (`test_report_v12.txt`) | Không — số liệu y hệt lần 17 |
 
 Ngoài ra, mỗi lần thực thi lại notebook báo cáo, Phần E chạy lại `evaluate.py` với đúng bộ tham số đã chốt;
 các lần tính lại cho `test_results.json` giống hệt và không dẫn tới quyết định nào.
@@ -1796,3 +1797,8 @@ khoán", "bác sĩ", "xe điện") chỉ nhận danh sách bài mới nhất —
 thao") được tính như tên mục, còn từ gợi ý chủ đề đi tìm kiếm. Đuôi không dấu trong câu có dấu nay được bỏ cả khi đi
 qua bot thật (teencode đổi "khong" -> "không" trước). Các test liên quan nay kiểm tra cả hai chiều và chạy qua
 `bot.respond()`. Số liệu TEST lần 19 (`test_report_v11.txt`) y hệt lần 17.
+
+**J.9. Sửa theo review lần 5.** Mẫu đuôi không dấu ở J.8 cắt nhầm từ thật: "thay đổi nội dung không" -> "thay đổi
+nội", "có phai không" -> mất "phai" ("dung", "phai" không dấu là từ có nghĩa). Nay quyết định bỏ đuôi trên câu GỐC
+trước chuẩn hóa teencode — chỉ bỏ khi cả đuôi gõ không dấu — rồi cắt đúng số từ đó ở câu đã chuẩn hóa. Số liệu TEST lần
+20 (`test_report_v12.txt`) y hệt lần 17.
