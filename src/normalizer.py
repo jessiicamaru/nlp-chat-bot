@@ -308,14 +308,20 @@ def confirmation_tail_words(raw: str) -> int:
     """
     if not raw:
         return 0
-    low = normalize_basic(raw).lower()
+    # Rút gọn chữ kéo dài TRƯỚC khi so mẫu ("khôngggg" -> "không"): trước đây bước bỏ đuôi
+    # chạy sau teencode nên tự có bước này; quyết định trên câu gốc thì phải làm lại (review
+    # lần 6). Rút gọn không đổi số từ nên vẫn cắt đúng ở câu đã chuẩn hóa.
+    low = _ELONGATION.sub(r"\1", normalize_basic(raw).lower())
     if has_diacritics(low):
         m = _CONFIRM_RE.search(low) or _PARTICLE_RE.search(low) or _CONFIRM_FOLDED_RE.search(low)
     else:
         m = _CONFIRM_FOLDED_RE.search(low)
     if not m or m.start() == 0:
         return 0
-    n = len(low[m.start():].split())
+    # Đếm từ của đuôi SAU khi bỏ dấu phẩy / khoảng trắng ở đầu đoạn khớp: mẫu bắt đầu bằng
+    # [\s,]* nên đoạn khớp có thể là ", đúng không"; trong câu dấu phẩy dính vào từ trước
+    # ("mới,"), đếm cả nó thì cắt mất từ "mới" (review lần 6).
+    n = len(low[m.start():].strip(" ,").split())
     return n if len(low.split()) - n >= 2 else 0
 
 
@@ -325,7 +331,9 @@ def cut_confirmation(text: str, raw: str | None = None) -> str:
     if not n:
         return text
     words = text.split()
-    return " ".join(words[:-n]) if len(words) - n >= 2 else text
+    if len(words) - n < 2:
+        return text
+    return " ".join(words[:-n]).rstrip(" ,")       # "iphone 18 có gì mới," -> bỏ dấu phẩy thừa
 
 
 def strip_confirmation(text: str) -> str:
