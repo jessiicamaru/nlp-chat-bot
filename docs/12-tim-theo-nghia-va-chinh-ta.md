@@ -318,3 +318,16 @@ Số liệu TEST sau sửa (cùng tham số như v8 — dò lại trên DEV cho 
 
 4 kiểm thử hồi quy mới (51/51). Số liệu TEST lần 10 **y hệt** lần 9 (đầu-cuối tin tức 101/122, gõ sai
 90/122, từ chối ngoài phạm vi 21/24; tham số dò lại không đổi).
+
+## 11. Sửa theo review lần 4 (`data/eval/test_report_v11.txt`)
+
+| Lỗi (đã tái hiện) | Sửa |
+|---|---|
+| Lần sửa trước (mục 10) cộng MỌI từ khóa chuyên mục vào nhóm "tên mục", trong khi phần lớn là từ mang nội dung: "tin chứng khoán", "xe điện", "bác sĩ", "nghiên cứu vũ trụ" chỉ nhận 5 bài mới nhất của mục. Test lần trước chỉ kiểm tra chiều liệt kê nên không bắt được | tách `entities.CATEGORY_ALIASES` (tên gọi khác của mục: "ô tô", "xe hơi", "thể thao", "sport"...) khỏi `CATEGORY_KEYWORDS`. Chỉ tên gọi khác được tính như tên mục; từ gợi ý chủ đề vẫn nhận ra chuyên mục nhưng câu đi tìm kiếm (ưu tiên trong mục, rồi toàn kho) |
+| Đuôi không dấu trong câu có dấu: gọi thẳng hàm thì đúng, nhưng QUA BOT bộ chuẩn hóa teencode đổi "khong" -> "không" trước, nên "… dung không" không khớp mẫu nào. Test lần trước gọi thẳng hàm | mẫu "không dấu" chấp nhận từ sau đã có dấu ("dung / phai" vẫn phải gõ không dấu, nên "dùng không" không khớp). Test nay chạy qua `bot.respond()` |
+
+"tin ai" (liệt kê Công nghệ) và "điện thoại máy tính" (từ chối) **không đổi so với commit
+`b285d1c`** — kiểm chứng bằng chạy lại commit đó; chúng không do lần sửa mục 10 gây ra. "ai" là từ dừng
+tiếng Việt ("ai" = ai đó) nên bị loại trước khi tìm kiếm — giới hạn đã biết của danh sách từ dừng.
+
+Số liệu TEST lần 11 y hệt lần 9–10 (đầu-cuối tin tức 101/122, gõ sai 90/122, từ chối ngoài phạm vi 21/24).

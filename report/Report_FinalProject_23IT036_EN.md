@@ -1372,6 +1372,7 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 16 | Final figures on the 748-article corpus (`test_report_v8.txt`) | No |
 | 17 | Re-measured after the second review (`test_report_v9.txt`) | No — re-tuning gave identical parameters |
 | 18 | Re-measured after the third review (`test_report_v10.txt`) | No — figures identical to use 17 |
+| 19 | Re-measured after the fourth review (`test_report_v11.txt`) | No — figures identical to use 17 |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1822,3 +1823,10 @@ trap questions such as "…phải không" ("…, right?") into assertions — `B
 for mixed accented/unaccented input; category keywords ("ô tô", "bóng đá") count as the category name; units after numbers
 ("500 m", "2 kg") are no longer teencode-normalized into "mày" / "không" (this bug was also present during the RAG runs —
 see the reproduction note in `docs/07`). TEST figures for use 18 (`test_report_v10.txt`) are identical to use 17. 165 tests pass.
+
+**J.8. Fourth review round.** The J.7 fix treated every category keyword as a category name, so topical questions
+("tin chứng khoán" — stock news, "bác sĩ" — doctors, "xe điện" — electric vehicles) only got the latest articles of the
+category — now only ALIASES of the category name ("ô tô", "xe hơi", "thể thao") count as the name, while topic keywords
+go to retrieval. The unaccented confirmation tail inside an accented sentence is now stripped through the real bot too
+(teencode turns "khong" into "không" first). The related tests now check both directions and run through
+`bot.respond()`. TEST figures for use 19 (`test_report_v11.txt`) are identical to use 17.

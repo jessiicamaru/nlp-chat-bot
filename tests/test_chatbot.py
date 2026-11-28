@@ -567,20 +567,30 @@ def rag_nhan_cau_hoi_con_nguyen_duoi():
 
 @test
 def duoi_khong_dau_trong_cau_co_dau():
-    from normalizer import strip_confirmation as s
-    assert s("iPhone 18 có gì mới dung khong") == "iPhone 18 có gì mới"
-    assert s("xe này có nên dùng không") == "xe này có nên dùng không"
+    """Review lần 4: gọi thẳng hàm thì đúng, nhưng QUA BOT teencode đổi "khong" -> "không"
+    trước, nên đuôi "dung không" không khớp mẫu nào. Test chạy qua bot.respond()."""
+    for q, want in [("iPhone 18 có gì mới dung khong", "iPhone 18 có gì mới"),
+                    ("iphone 18 co gi moi phai ko", "iphone 18 co gi moi"),
+                    ("xe này có nên dùng không", "xe này có nên dùng không")]:
+        r = bot().respond(q)
+        assert r.processed_input == want, (q, r.processed_input)
 
 
 @test
-def tu_khoa_chuyen_muc_khong_tinh_la_chu_de_rieng():
-    """"tin ô tô mới nhất" là duyệt mục Xe (theo ngày), không phải tìm kiếm chủ đề "ô tô"."""
+def ten_goi_khac_cua_muc_thi_liet_ke_con_tu_chu_de_thi_tim_kiem():
+    """Review lần 3: "tin ô tô mới nhất" phải liệt kê mục Xe. Review lần 4: nhưng CHỈ tên gọi
+    khác của mục — "tin chứng khoán", "bác sĩ", "xe điện" là câu hỏi chủ đề, phải tìm kiếm.
+    (Test cũ chỉ kiểm tra chiều liệt kê nên không bắt được chiều ngược.)"""
     if "Xe" not in set(CORPUS["category"]):
         print("      (bỏ qua: kho chưa có chuyên mục Xe)")
         return
-    for q, cat in [("tin ô tô mới nhất", "Xe"), ("tin bóng đá mới nhất", "Thể thao")]:
+    for q, cat in [("tin ô tô mới nhất", "Xe"), ("tin xe hơi mới nhất", "Xe"), ("tin thể thao", "Thể thao")]:
         r = bot().respond(q)
         assert "Các bài mới nhất trong chuyên mục" in r.text and all(x.category == cat for x in r.results), q
+    for q, word in [("tin chứng khoán", "chứng khoán"), ("xe điện", "điện"), ("nghiên cứu vũ trụ", "vũ trụ")]:
+        r = bot().respond(q)
+        assert r.route == "retrieval" and "Các bài mới nhất trong chuyên mục" not in r.text, (q, r.route)
+        assert word in r.results[0].title.lower(), (q, r.results[0].title)
 
 
 @test

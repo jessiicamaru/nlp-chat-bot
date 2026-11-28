@@ -66,6 +66,24 @@ CATEGORY_KEYWORDS: dict[str, list[str]] = {
            "xe con", "xe tải", "mô tô"],
 }
 
+# TÊN GỌI KHÁC của chính chuyên mục — tập con của CATEGORY_KEYWORDS. Chỉ những từ này
+# được coi như tên mục khi xét "câu còn chủ đề riêng không" (chatbot.
+# _has_topic_beyond_category): "tin ô tô mới nhất" = duyệt mục Xe. Các từ khóa còn lại
+# ("chứng khoán", "bác sĩ", "xe điện", "ai", "vũ trụ"...) là từ GỢI Ý CHỦ ĐỀ: vẫn dùng để
+# nhận ra chuyên mục, nhưng câu chứa chúng là câu hỏi chủ đề -> đi tìm kiếm (review lần 4:
+# gộp tất cả vào "tên mục" làm "tin chứng khoán", "bác sĩ" chỉ nhận 5 bài mới nhất của mục).
+CATEGORY_ALIASES: dict[str, list[str]] = {
+    "Du lịch": ["du lịch", "du lich", "travel"],
+    "Kinh doanh": ["kinh doanh", "kinh te", "kinh tế", "business"],
+    "Công nghệ": ["công nghệ", "cong nghe", "tech", "số hóa", "công nghệ thông tin"],
+    "Sức khỏe": ["sức khỏe", "suc khoe", "health", "y tế"],
+    "Giáo dục": ["giáo dục", "giao duc"],
+    "Thể thao": ["thể thao", "the thao", "sport"],
+    "Khoa học": ["khoa học", "khoa hoc", "science"],
+    "Đời sống": ["đời sống", "doi song"],
+    "Xe": ["ô tô", "ôtô", "oto", "o to", "xe hơi", "xe cộ"],
+}
+
 
 def _strip_accents(text: str) -> str:
     """Bỏ dấu tiếng Việt để so khớp cả khi người dùng gõ không dấu."""
