@@ -70,7 +70,7 @@ from dialogue import DialogueState, Turn, parse_ordinal
 from entities import CATEGORY_ALIASES, extract, expand_query
 from preprocess import has_diacritics, strip_accents, tokenize
 from intent_classifier import IntentClassifier
-from normalizer import TeencodeNormalizer, prepare_user_text, strip_confirmation
+from normalizer import TeencodeNormalizer, cut_confirmation, prepare_user_text, strip_confirmation
 from retriever import NewsRetriever, RetrievalResult
 
 
@@ -211,7 +211,7 @@ class NewsChatbot:
         # Hai bản của cùng câu: `full` giữ đuôi "đúng không / à" (lớp RAG cần dạng HỎI để
         # kiểm chứng tiền đề — review lần 3), `user_text` đã bỏ đuôi cho intent và truy hồi.
         full, normalizations = prepare_user_text(raw_text, self.normalizer, strip_tail=False)
-        user_text = strip_confirmation(full)
+        user_text = cut_confirmation(full, raw_text)   # quyết định theo câu GỐC (review lần 5)
 
         # [1] Trích xuất thực thể + chuyên mục.
         info = extract(user_text, use_ner=self.use_ner)

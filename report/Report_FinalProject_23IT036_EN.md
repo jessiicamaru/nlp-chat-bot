@@ -1373,6 +1373,7 @@ not mention this.' If two items conflict, use the one with the newer date."
 | 17 | Re-measured after the second review (`test_report_v9.txt`) | No — re-tuning gave identical parameters |
 | 18 | Re-measured after the third review (`test_report_v10.txt`) | No — figures identical to use 17 |
 | 19 | Re-measured after the fourth review (`test_report_v11.txt`) | No — figures identical to use 17 |
+| 20 | Re-measured after the fifth review (`test_report_v12.txt`) | No — figures identical to use 17 |
 
 In addition, every re-execution of the report notebook re-runs `evaluate.py` in Part E with the frozen parameters;
 those recomputations produce an identical `test_results.json` and led to no decisions.
@@ -1830,3 +1831,9 @@ category — now only ALIASES of the category name ("ô tô", "xe hơi", "thể 
 go to retrieval. The unaccented confirmation tail inside an accented sentence is now stripped through the real bot too
 (teencode turns "khong" into "không" first). The related tests now check both directions and run through
 `bot.respond()`. TEST figures for use 19 (`test_report_v11.txt`) are identical to use 17.
+
+**J.9. Fifth review round.** The J.8 unaccented-tail pattern cut real words: "thay đổi nội dung không" (did the content
+change) lost "dung", "có phai không" (does it fade) lost "phai" — unaccented "dung", "phai" are real words. The decision to
+strip is now made on the ORIGINAL sentence before teencode normalization — only when the whole tail is typed without
+accents — and the same number of words is then cut from the normalized sentence. TEST figures for use 20
+(`test_report_v12.txt`) are identical to use 17.

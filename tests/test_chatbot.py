@@ -574,6 +574,12 @@ def duoi_khong_dau_trong_cau_co_dau():
                     ("xe này có nên dùng không", "xe này có nên dùng không")]:
         r = bot().respond(q)
         assert r.processed_input == want, (q, r.processed_input)
+    # Review lần 5: "dung", "phai" không dấu là TỪ THẬT ("nội dung", "phai màu") — đuôi chỉ
+    # bị bỏ khi CẢ đuôi trong câu gốc gõ không dấu; quyết định trên câu trước teencode.
+    for q in ["sách giáo khoa mới thay đổi nội dung không", "chương trình học thay đổi nội dung chưa",
+              "áo này giặt có phai không"]:
+        r = bot().respond(q)
+        assert len(r.processed_input.split()) == len(q.split()), (q, r.processed_input)
 
 
 @test

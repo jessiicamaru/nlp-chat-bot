@@ -273,8 +273,8 @@ def prepare_user_text(raw: str, normalizer: "TeencodeNormalizer | None",
     # strip_tail=False: giữ đuôi "đúng không / à" — dành cho lớp RAG, nơi câu hỏi có/
     # không phải giữ nguyên dạng HỎI để mô hình kiểm chứng tiền đề thay vì nhận một
     # câu khẳng định viết sẵn (review lần 3). Intent và truy hồi dùng bản đã bỏ đuôi.
-    tail = strip_confirmation if strip_tail else (lambda s: s)
     raw = normalize_basic(raw)
+    tail = (lambda s: cut_confirmation(s, raw)) if strip_tail else (lambda s: s)
     if normalizer is None or not raw:
         return tail(raw), []
     pairs = normalizer.explain(raw)
@@ -292,8 +292,44 @@ _CONFIRM_FOLDED_RE = re.compile(CONFIRMATION_TAIL_FOLDED)
 _PARTICLE_RE = re.compile(CONFIRMATION_PARTICLE)
 
 
+def confirmation_tail_words(raw: str) -> int:
+    """Số TỪ ở cuối câu GỐC là đuôi xác nhận ("đúng không", "à"...), 0 nếu không có.
+
+    Quyết định trên câu người dùng GÕ, trước chuẩn hóa teencode (review lần 5): sau
+    teencode "dung khong" đã thành "dung không", không còn phân biệt được với "nội dung
+    không" hay "có phai không". Chuẩn hóa teencode đổi token 1-1 nên số từ của đuôi
+    giữ nguyên, cắt được đúng phần đó ở câu đã chuẩn hóa.
+
+        "iphone 18 có gì mới đúng không"    -> 2
+        "iPhone 18 có gì mới dung khong"    -> 2   (đuôi gõ không dấu hoàn toàn)
+        "thay đổi nội dung không"           -> 0   ("dung" không dấu nhưng "không" có dấu)
+        "áo này giặt có phai không"         -> 0
+        "xe này có nên dùng không"          -> 0
+    """
+    if not raw:
+        return 0
+    low = normalize_basic(raw).lower()
+    if has_diacritics(low):
+        m = _CONFIRM_RE.search(low) or _PARTICLE_RE.search(low) or _CONFIRM_FOLDED_RE.search(low)
+    else:
+        m = _CONFIRM_FOLDED_RE.search(low)
+    if not m or m.start() == 0:
+        return 0
+    n = len(low[m.start():].split())
+    return n if len(low.split()) - n >= 2 else 0
+
+
+def cut_confirmation(text: str, raw: str | None = None) -> str:
+    """Cắt đuôi xác nhận khỏi `text` (câu đã chuẩn hóa), quyết định dựa trên `raw` (câu gốc)."""
+    n = confirmation_tail_words(text if raw is None else raw)
+    if not n:
+        return text
+    words = text.split()
+    return " ".join(words[:-n]) if len(words) - n >= 2 else text
+
+
 def strip_confirmation(text: str) -> str:
-    """Bỏ đuôi câu hỏi xác nhận nếu phần còn lại vẫn có ít nhất 2 từ.
+    """Bỏ đuôi câu hỏi xác nhận của một câu (coi chính nó là câu gốc).
 
         "iphone 18 có gì mới đúng không" -> "iphone 18 có gì mới"
         "xe này có nên dùng không"       -> giữ nguyên ("dùng" không phải "đúng")
@@ -301,21 +337,9 @@ def strip_confirmation(text: str) -> str:
 
     Lý do (review 28/11/2026): n-gram ký tự của "không" bám vào câu mẫu của intent
     tu_choi, nên câu hỏi tin tức hợp lệ có đuôi xác nhận bị bot từ chối thẳng.
+    Trong bot dùng cut_confirmation(câu đã chuẩn hóa, câu gốc).
     """
-    if not text:
-        return text
-    low = text.lower()
-    if has_diacritics(text):
-        # Mẫu không dấu cũng thử trên CHÍNH câu gốc (không bỏ dấu): chỉ khớp khi đuôi
-        # thật sự gõ không dấu ("iPhone 18 có gì mới dung khong"), còn "dùng không"
-        # có dấu thì không khớp (review lần 3: câu trộn có dấu / không dấu).
-        m = _CONFIRM_RE.search(low) or _PARTICLE_RE.search(low) or _CONFIRM_FOLDED_RE.search(low)
-    else:
-        m = _CONFIRM_FOLDED_RE.search(low)
-    if not m or m.start() == 0:
-        return text
-    head = text[: m.start()].strip()
-    return head if len(head.split()) >= 2 else text
+    return cut_confirmation(text)
 
 
 # ---------------------------------------------------------------------------
